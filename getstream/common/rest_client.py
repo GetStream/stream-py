@@ -405,6 +405,9 @@ class CommonRestClient(BaseClient):
     def export_users(
         self,
         user_ids: List[str],
+        direction: Optional[str] = None,
+        exclude_soft_deleted_channels: Optional[bool] = None,
+        exclude_soft_deleted_messages: Optional[bool] = None,
         messages_from: Optional[datetime] = None,
         messages_to: Optional[datetime] = None,
         redact_ids: Optional[bool] = None,
@@ -413,6 +416,9 @@ class CommonRestClient(BaseClient):
     ) -> StreamResponse[ExportUsersResponse]:
         json = ExportUsersRequest(
             user_ids=user_ids,
+            direction=direction,
+            exclude_soft_deleted_channels=exclude_soft_deleted_channels,
+            exclude_soft_deleted_messages=exclude_soft_deleted_messages,
             messages_from=messages_from,
             messages_to=messages_to,
             redact_ids=redact_ids,
