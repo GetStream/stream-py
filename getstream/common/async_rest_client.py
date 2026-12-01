@@ -409,12 +409,16 @@ class CommonRestClient(AsyncBaseClient):
         user_ids: List[str],
         messages_from: Optional[datetime] = None,
         messages_to: Optional[datetime] = None,
+        redact_ids: Optional[bool] = None,
+        redact_salt: Optional[str] = None,
         channel_cids: Optional[List[str]] = None,
     ) -> StreamResponse[ExportUsersResponse]:
         json = ExportUsersRequest(
             user_ids=user_ids,
             messages_from=messages_from,
             messages_to=messages_to,
+            redact_ids=redact_ids,
+            redact_salt=redact_salt,
             channel_cids=channel_cids,
         ).to_dict()
         return await self.post("/api/v2/export/users", ExportUsersResponse, json=json)
