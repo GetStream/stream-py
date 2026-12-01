@@ -3422,6 +3422,9 @@ class Audience(DataClassJsonMixin):
     shape: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="shape")
     )
+    concurrency_max_by_5min: "Optional[ConcurrencyBuckets]" = dc_field(
+        default=None, metadata=dc_config(field_name="concurrency_max_by_5min")
+    )
 
 
 AudioDefaultDeviceType = NewType("AudioDefaultDeviceType", str)
@@ -3502,6 +3505,14 @@ class AudioSettingsResponse(DataClassJsonMixin):
     )
     noise_cancellation: "Optional[NoiseCancellationSettings]" = dc_field(
         default=None, metadata=dc_config(field_name="noise_cancellation")
+    )
+
+
+@dataclass
+class AutoTranslationConfig(DataClassJsonMixin):
+    # How auto translation picks target languages from the languages of the channel's members
+    detect_member_languages: "Optional[DetectMemberLanguagesConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="detect_member_languages")
     )
 
 
@@ -7361,6 +7372,10 @@ class ChannelConfig(DataClassJsonMixin):
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
     )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
+    )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
         default=None, metadata=dc_config(field_name="automod_thresholds")
@@ -7430,6 +7445,10 @@ class ChannelConfigOverrides(DataClassJsonMixin):
     # List of commands that channel supports
     commands: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="commands")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     chat_preferences: "Optional[ChatPreferences]" = dc_field(
         default=None, metadata=dc_config(field_name="chat_preferences")
@@ -7546,6 +7565,10 @@ class ChannelConfigWithInfo(DataClassJsonMixin):
     )
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
@@ -8987,6 +9010,10 @@ class ChannelTypeConfig(DataClassJsonMixin):
     )
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
@@ -10810,6 +10837,13 @@ class CompositeRecordingResponse(DataClassJsonMixin):
 
 
 @dataclass
+class ConcurrencyBuckets(DataClassJsonMixin):
+    bucket_minutes: int = dc_field(metadata=dc_config(field_name="bucket_minutes"))
+    start: str = dc_field(metadata=dc_config(field_name="start"))
+    max: "List[int]" = dc_field(metadata=dc_config(field_name="max"))
+
+
+@dataclass
 class ConcurrencyMinute(DataClassJsonMixin):
     joins: int = dc_field(metadata=dc_config(field_name="joins"))
     leaves: int = dc_field(metadata=dc_config(field_name="leaves"))
@@ -10879,6 +10913,10 @@ class ConfigOverridesRequest(DataClassJsonMixin):
     # List of available commands
     commands: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="commands")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     chat_preferences: "Optional[ChatPreferences]" = dc_field(
         default=None, metadata=dc_config(field_name="chat_preferences")
@@ -11421,6 +11459,10 @@ class CreateChannelTypeRequest(DataClassJsonMixin):
     permissions: "Optional[List[PolicyRequest]]" = dc_field(
         default=None, metadata=dc_config(field_name="permissions")
     )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
+    )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
         default=None, metadata=dc_config(field_name="automod_thresholds")
@@ -11528,6 +11570,10 @@ class CreateChannelTypeResponse(DataClassJsonMixin):
     )
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
@@ -13136,6 +13182,18 @@ class DeliveryZoneSegment(DataClassJsonMixin):
     )
     watch_share_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="watch_share_pct")
+    )
+
+
+@dataclass
+class DetectMemberLanguagesConfig(DataClassJsonMixin):
+    # Number of most common member languages to translate into, next to the channel's auto_translation_language. The author's language is skipped without picking another. Between 1 and 5, defaults to 2
+    max_languages: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="max_languages")
+    )
+    # Percentage of all channel members that must have that language set for it to be picked. Between 0 and 100, defaults to 0
+    min_member_share: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="min_member_share")
     )
 
 
@@ -17153,6 +17211,10 @@ class GetChannelTypeResponse(DataClassJsonMixin):
     )
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
@@ -21252,6 +21314,50 @@ class MessageSchemaSettings(DataClassJsonMixin):
     # The rules a reaction is checked against.
     reaction: "Optional[ReactionValidation]" = dc_field(
         default=None, metadata=dc_config(field_name="reaction")
+    )
+
+
+@dataclass
+class MessageSchemaViolationEvent(DataClassJsonMixin):
+    # Date/time of creation
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # The ID of the message that violated the schema. The event is sent when the write is checked, so the message may never be stored: the write can fail later, and a channel update whose change is a no-op sends no system message
+    message_id: str = dc_field(metadata=dc_config(field_name="message_id"))
+    # The write that was checked: send, update, partial_update, schedule, update_scheduled, live_location or system_message
+    operation: str = dc_field(metadata=dc_config(field_name="operation"))
+    # The schema violations found
+    violations: "List[SchemaViolation]" = dc_field(
+        metadata=dc_config(field_name="violations")
+    )
+    custom: Dict[str, object] = dc_field(metadata=dc_config(field_name="custom"))
+    # The type of event: "message.schema_violation" in this case
+    type: str = dc_field(
+        default="message.schema_violation", metadata=dc_config(field_name="type")
+    )
+    # The CID of the channel the message was written to
+    cid: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="cid"))
+    received_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="received_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    # The ID of the scheduled message, set for scheduled message writes
+    scheduled_message_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="scheduled_message_id")
+    )
+    user: "Optional[UserResponseCommonFields]" = dc_field(
+        default=None, metadata=dc_config(field_name="user")
     )
 
 
@@ -28365,6 +28471,46 @@ class ReactionResponse(DataClassJsonMixin):
 
 
 @dataclass
+class ReactionSchemaViolationEvent(DataClassJsonMixin):
+    # Date/time of creation
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # The ID of the message the reaction belongs to
+    message_id: str = dc_field(metadata=dc_config(field_name="message_id"))
+    # The write that was checked, always reaction
+    operation: str = dc_field(metadata=dc_config(field_name="operation"))
+    # The schema violations found
+    violations: "List[SchemaViolation]" = dc_field(
+        metadata=dc_config(field_name="violations")
+    )
+    custom: Dict[str, object] = dc_field(metadata=dc_config(field_name="custom"))
+    # The type of event: "reaction.schema_violation" in this case
+    type: str = dc_field(
+        default="reaction.schema_violation", metadata=dc_config(field_name="type")
+    )
+    # The CID of the channel the reaction was written to
+    cid: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="cid"))
+    received_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="received_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    user: "Optional[UserResponseCommonFields]" = dc_field(
+        default=None, metadata=dc_config(field_name="user")
+    )
+
+
+@dataclass
 class ReactionUpdatedEvent(DataClassJsonMixin):
     # Date/time of creation
     created_at: datetime = dc_field(
@@ -30998,6 +31144,16 @@ class ScheduledMessagesFilter(DataClassJsonMixin):
     status: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="status")
     )
+
+
+@dataclass
+class SchemaViolation(DataClassJsonMixin):
+    # Human-readable explanation of the violation
+    message: str = dc_field(metadata=dc_config(field_name="message"))
+    # JSON Pointer to the offending location in the validated document
+    path: str = dc_field(metadata=dc_config(field_name="path"))
+    # The schema keyword that failed
+    rule: str = dc_field(metadata=dc_config(field_name="rule"))
 
 
 @dataclass
@@ -34932,6 +35088,10 @@ class UpdateChannelTypeRequest(DataClassJsonMixin):
     permissions: "Optional[List[PolicyRequest]]" = dc_field(
         default=None, metadata=dc_config(field_name="permissions")
     )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
+    )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(
         default=None, metadata=dc_config(field_name="automod_thresholds")
@@ -35038,6 +35198,10 @@ class UpdateChannelTypeResponse(DataClassJsonMixin):
     )
     mark_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mark_types")
+    )
+    # Auto translation settings. Unset fields take the default on a channel type and keep the channel type's value in config overrides.
+    auto_translation: "Optional[AutoTranslationConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="auto_translation")
     )
     # Sets thresholds for AI moderation
     automod_thresholds: "Optional[Thresholds]" = dc_field(

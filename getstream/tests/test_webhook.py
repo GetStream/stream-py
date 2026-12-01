@@ -972,6 +972,12 @@ class TestParseWebhookEvent:
             event = parse_webhook_event({"type": "message.read"})
         assert type(event).__name__ == "MessageReadEvent"
 
+    def test_parse_message_schema_violation(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "message.schema_violation"})
+        assert type(event).__name__ == "MessageSchemaViolationEvent"
+
     def test_parse_message_unblocked(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -1103,6 +1109,12 @@ class TestParseWebhookEvent:
             warnings.simplefilter("ignore", RuntimeWarning)
             event = parse_webhook_event({"type": "reaction.new"})
         assert type(event).__name__ == "ReactionNewEvent"
+
+    def test_parse_reaction_schema_violation(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "reaction.schema_violation"})
+        assert type(event).__name__ == "ReactionSchemaViolationEvent"
 
     def test_parse_reaction_updated(self):
         with warnings.catch_warnings():

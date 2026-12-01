@@ -1418,10 +1418,19 @@ class VideoRestClient(BaseClient):
 
     @telemetry.operation_name("getstream.api.video.get_daily_digest")
     def get_daily_digest(
-        self, date: Optional[str] = None, target_app_id: Optional[str] = None
+        self,
+        date: Optional[str] = None,
+        target_app_id: Optional[str] = None,
+        view: Optional[str] = None,
+        call_session_id: Optional[str] = None,
     ) -> StreamResponse[GetDailyDigestResponse]:
         query_params = build_query_param(
-            **{"date": date, "target_app_id": target_app_id}
+            **{
+                "date": date,
+                "target_app_id": target_app_id,
+                "view": view,
+                "call_session_id": call_session_id,
+            }
         )
         return self.get(
             "/api/v2/video/stats/daily_digest",
