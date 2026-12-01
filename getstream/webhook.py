@@ -148,6 +148,7 @@ from .models import (
     MessageNewEvent,
     PendingMessageEvent,
     MessageReadEvent,
+    MessageSchemaViolationEvent,
     MessageUnblockedEvent,
     MessageUndeletedEvent,
     MessageUpdatedEvent,
@@ -170,6 +171,7 @@ from .models import (
     PollVoteRemovedEvent,
     ReactionDeletedEvent,
     ReactionNewEvent,
+    ReactionSchemaViolationEvent,
     ReactionUpdatedEvent,
     ReminderCreatedEvent,
     ReminderDeletedEvent,
@@ -347,6 +349,7 @@ EVENT_TYPE_MESSAGE_FLAGGED = "message.flagged"
 EVENT_TYPE_MESSAGE_NEW = "message.new"
 EVENT_TYPE_MESSAGE_PENDING = "message.pending"
 EVENT_TYPE_MESSAGE_READ = "message.read"
+EVENT_TYPE_MESSAGE_SCHEMA_VIOLATION = "message.schema_violation"
 EVENT_TYPE_MESSAGE_UNBLOCKED = "message.unblocked"
 EVENT_TYPE_MESSAGE_UNDELETED = "message.undeleted"
 EVENT_TYPE_MESSAGE_UPDATED = "message.updated"
@@ -369,6 +372,7 @@ EVENT_TYPE_POLL_VOTE_CHANGED = "poll.vote_changed"
 EVENT_TYPE_POLL_VOTE_REMOVED = "poll.vote_removed"
 EVENT_TYPE_REACTION_DELETED = "reaction.deleted"
 EVENT_TYPE_REACTION_NEW = "reaction.new"
+EVENT_TYPE_REACTION_SCHEMA_VIOLATION = "reaction.schema_violation"
 EVENT_TYPE_REACTION_UPDATED = "reaction.updated"
 EVENT_TYPE_REMINDER_CREATED = "reminder.created"
 EVENT_TYPE_REMINDER_DELETED = "reminder.deleted"
@@ -636,6 +640,7 @@ def _get_event_class(event_type: str):
         "message.new": MessageNewEvent,
         "message.pending": PendingMessageEvent,
         "message.read": MessageReadEvent,
+        "message.schema_violation": MessageSchemaViolationEvent,
         "message.unblocked": MessageUnblockedEvent,
         "message.undeleted": MessageUndeletedEvent,
         "message.updated": MessageUpdatedEvent,
@@ -658,6 +663,7 @@ def _get_event_class(event_type: str):
         "poll.vote_removed": PollVoteRemovedEvent,
         "reaction.deleted": ReactionDeletedEvent,
         "reaction.new": ReactionNewEvent,
+        "reaction.schema_violation": ReactionSchemaViolationEvent,
         "reaction.updated": ReactionUpdatedEvent,
         "reminder.created": ReminderCreatedEvent,
         "reminder.deleted": ReminderDeletedEvent,
