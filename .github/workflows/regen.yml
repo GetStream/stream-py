@@ -222,8 +222,8 @@ jobs:
           breaking() {
             cut -f2 "$RUNNER_TEMP/breaking" | sort -u \
               | awk '
-                  match($0, /^(GET|POST|PUT|PATCH|DELETE) [^ ]+ /) { t = substr($0, 1, RLENGTH - 1); g[t] = ((t in g) ? g[t] "; " : t ": ") substr($0, RLENGTH + 1); next }
-                  match($0, /'\''[A-Z][A-Za-z0-9_]*\//) { t = substr($0, RSTART + 1, RLENGTH - 2); g[t] = ((t in g) ? g[t] "; " : "") $0; next }
+                  match($0, /^(GET|POST|PUT|PATCH|DELETE) [^ ]+ /) { t = substr($0, 1, RLENGTH - 1); p = (t in g) ? g[t] "; " : t ": "; g[t] = p substr($0, RLENGTH + 1); next }
+                  match($0, /'\''[A-Z][A-Za-z0-9_]*\//) { t = substr($0, RSTART + 1, RLENGTH - 2); p = (t in g) ? g[t] "; " : ""; g[t] = p $0; next }
                   { g[$0] = $0 }
                   END { for (t in g) print t "\t" g[t] }' \
               | sort | awk -F'\t' '{ e = sprintf("feat: change %s\n\nBREAKING CHANGE: %s\n", $1, $2); if (size + length(e) > 40000) { more++; next } size += length(e); printf "%s", e }
