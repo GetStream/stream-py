@@ -1825,7 +1825,7 @@ class AddCommentResponse(DataClassJsonMixin):
 
 @dataclass
 class AddCommentsBatchRequest(DataClassJsonMixin):
-    # List of comments to add
+    # List of comments to add (max 100)
     comments: "List[AddCommentRequest]" = dc_field(
         metadata=dc_config(field_name="comments")
     )
@@ -14133,6 +14133,14 @@ class ExportUsersRequest(DataClassJsonMixin):
             decoder=datetime_from_unix_ns,
             mm_field=fields.DateTime(format="iso"),
         ),
+    )
+    # Replace other users' IDs and channel IDs in the export file with deterministic placeholders (user-<hash>, conversation-<hash>) derived from redact_salt, so the same ID maps to the same placeholder across files exported with the same salt. The exported user's own ID is kept. IDs are replaced wherever they appear (structured fields, custom data, attachment URLs, message text) once the export knows them. The export knows a user from the exported records: users the exported user mentioned, and users who pinned or deleted their messages or created their polls or calls; channel members are not loaded. Requires redact_salt and exactly one entry in user_ids. Limits: IDs shorter than 8 characters are replaced only when they are the whole string value, and an ID first seen after a record was written is not replaced in that earlier record.
+    redact_ids: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="redact_ids")
+    )
+    # Secret used to derive the placeholders (at most 255 characters). Required with redact_ids and rejected without it.
+    redact_salt: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="redact_salt")
     )
     # Limit the export to these channels, in type:id form (at most 100, not empty). Without it every channel of the users is exported.
     channel_cids: Optional[List[str]] = dc_field(
