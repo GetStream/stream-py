@@ -82,9 +82,9 @@ jobs:
           bang='^[a-z]+(\([^)]*\))?!:'
           hold="If auto-merge is on, turn it off before adding '!', or the major merges as soon as this check passes."
           if [[ $TITLE =~ $bang ]]; then
-            # The regen writes footers from wire lines only, so a `!` speaks for no other added ticket until a human names it here.
+            # A `!` speaks for no added ticket outside LINED until a human names it here.
             unlined=
-            [ -z "$added" ] || unlined=$(comm -23 <(printf '%s\n' "$added") <(yq -r '.info."x-stream-breaking-changes".wire // [] | .[]' "$RUNNER_TEMP/spec.yaml" | sort))
+            [ -z "$added" ] || unlined=$(comm -23 <(printf '%s\n' "$added") <(yq -r "$LINED | .[]" "$RUNNER_TEMP/spec.yaml" | sort))
             missing=$(while read -r ticket; do [ -z "$ticket" ] || [[ $BODY == *"$ticket"* ]] || echo "$ticket"; done <<< "$unlined")
             if [ -z "$missing" ]; then echo "the title marks a major"; exit 0; fi
             echo "::error::The title marks a major, but no footer covers ${missing//$'\n'/, }, which has no Python lines. Name each in the PR body once you have judged it, with a BREAKING CHANGE footer if it breaks this SDK."
@@ -103,7 +103,7 @@ jobs:
           echo "::error::$new brings approved breaking changes (${added//$'\n'/, }). Add '!' to the PR title to release a major, or label the PR sdk-not-breaking and name each ticket in the PR body if none of them breaks this SDK. $hold"
           exit 1
       # A hand-written change never moves .spec-version, and a regen can break callers in ways chat's check allows, so the public methods themselves are compared too, between the base tip and the merge commit.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: ${{ !cancelled() }}
         with:
           fetch-depth: 2
@@ -193,10 +193,11 @@ jobs:
           bang='^[a-z]+(\([^)]*\))?!:'
           if [[ $TITLE =~ $bang ]]; then echo "the title marks a major"; exit 0; fi
           if [ "$NOT_BREAKING" = true ]; then echo "labelled sdk-not-breaking"; exit 0; fi
-          echo "::error::This PR breaks the public API (listed above). Prefer a compatible change. To release a major, add '!' to the PR title; if no customer can hit these, label the PR sdk-not-breaking. If auto-merge is on, turn it off before adding '!', or the major merges as soon as this check passes."
+          echo "::error::This PR breaks the public API (listed above). Prefer a compatible change. To release a major, add '!' to the PR title, plus a BREAKING CHANGE footer if the body has a BEGIN_COMMIT_OVERRIDE block; if no customer can hit these, label the PR sdk-not-breaking. If auto-merge is on, turn it off before adding '!', or the major merges as soon as this check passes."
           exit 1
       # release-please reads a BEGIN_COMMIT_OVERRIDE block in place of the title, so the block releases a major only through a BREAKING CHANGE footer, whatever the title says.
       - name: Title and changelog agree on a major
+        if: ${{ !cancelled() }}
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
