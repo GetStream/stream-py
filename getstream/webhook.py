@@ -140,6 +140,7 @@ from .models import (
     IngressErrorEvent,
     IngressStartedEvent,
     IngressStoppedEvent,
+    IngressStreamKeyRejectedEvent,
     MemberAddedEvent,
     MemberRemovedEvent,
     MemberUpdatedEvent,
@@ -341,6 +342,7 @@ EVENT_TYPE_IMPORT_SUCCESS = "import.success"
 EVENT_TYPE_INGRESS_ERROR = "ingress.error"
 EVENT_TYPE_INGRESS_STARTED = "ingress.started"
 EVENT_TYPE_INGRESS_STOPPED = "ingress.stopped"
+EVENT_TYPE_INGRESS_STREAM_KEY_REJECTED = "ingress.stream_key.rejected"
 EVENT_TYPE_MEMBER_ADDED = "member.added"
 EVENT_TYPE_MEMBER_REMOVED = "member.removed"
 EVENT_TYPE_MEMBER_UPDATED = "member.updated"
@@ -632,6 +634,7 @@ def _get_event_class(event_type: str):
         "ingress.error": IngressErrorEvent,
         "ingress.started": IngressStartedEvent,
         "ingress.stopped": IngressStoppedEvent,
+        "ingress.stream_key.rejected": IngressStreamKeyRejectedEvent,
         "member.added": MemberAddedEvent,
         "member.removed": MemberRemovedEvent,
         "member.updated": MemberUpdatedEvent,

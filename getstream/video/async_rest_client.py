@@ -1232,6 +1232,73 @@ class VideoRestClient(AsyncBaseClient):
     async def get_edges(self) -> StreamResponse[GetEdgesResponse]:
         return await self.get("/api/v2/video/edges", GetEdgesResponse)
 
+    @telemetry.operation_name("getstream.api.video.create_ingress_stream_key")
+    async def create_ingress_stream_key(
+        self, id: str, user_id: str
+    ) -> StreamResponse[CreateIngressStreamKeyResponse]:
+        json = CreateIngressStreamKeyRequest(id=id, user_id=user_id).to_dict()
+        return await self.post(
+            "/api/v2/video/ingress/stream_keys",
+            CreateIngressStreamKeyResponse,
+            json=json,
+        )
+
+    @telemetry.operation_name("getstream.api.video.delete_ingress_stream_key")
+    async def delete_ingress_stream_key(
+        self, id: str
+    ) -> StreamResponse[DeleteIngressStreamKeyResponse]:
+        path_params = {
+            "id": id,
+        }
+        return await self.delete(
+            "/api/v2/video/ingress/stream_keys/{id}",
+            DeleteIngressStreamKeyResponse,
+            path_params=path_params,
+        )
+
+    @telemetry.operation_name("getstream.api.video.get_ingress_stream_key")
+    async def get_ingress_stream_key(
+        self, id: str
+    ) -> StreamResponse[GetIngressStreamKeyResponse]:
+        path_params = {
+            "id": id,
+        }
+        return await self.get(
+            "/api/v2/video/ingress/stream_keys/{id}",
+            GetIngressStreamKeyResponse,
+            path_params=path_params,
+        )
+
+    @telemetry.operation_name("getstream.api.video.unbind_ingress_stream_key")
+    async def unbind_ingress_stream_key(
+        self, id: str
+    ) -> StreamResponse[UnbindIngressStreamKeyResponse]:
+        path_params = {
+            "id": id,
+        }
+        return await self.delete(
+            "/api/v2/video/ingress/stream_keys/{id}/binding",
+            UnbindIngressStreamKeyResponse,
+            path_params=path_params,
+        )
+
+    @telemetry.operation_name("getstream.api.video.bind_ingress_stream_key")
+    async def bind_ingress_stream_key(
+        self, id: str, call_id: str, call_type: str
+    ) -> StreamResponse[BindIngressStreamKeyResponse]:
+        path_params = {
+            "id": id,
+        }
+        json = BindIngressStreamKeyRequest(
+            call_id=call_id, call_type=call_type
+        ).to_dict()
+        return await self.put(
+            "/api/v2/video/ingress/stream_keys/{id}/binding",
+            BindIngressStreamKeyResponse,
+            path_params=path_params,
+            json=json,
+        )
+
     @telemetry.operation_name("getstream.api.video.resolve_sip_auth")
     async def resolve_sip_auth(
         self,
