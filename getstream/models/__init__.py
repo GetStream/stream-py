@@ -3913,6 +3913,19 @@ class BatchQueryCommentReactionsResponse(DataClassJsonMixin):
 
 
 @dataclass
+class BindIngressStreamKeyRequest(DataClassJsonMixin):
+    # ID of the call
+    call_id: str = dc_field(metadata=dc_config(field_name="call_id"))
+    # Type of the call
+    call_type: str = dc_field(metadata=dc_config(field_name="call_type"))
+
+
+@dataclass
+class BindIngressStreamKeyResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+
+
+@dataclass
 class BlendArrangeConfig(DataClassJsonMixin):
     # Minimum gap, 0 to 50, for every source without a min_gap entry
     default_min_gap: Optional[int] = dc_field(
@@ -11898,6 +11911,27 @@ class CreateImportV2TaskResponse(DataClassJsonMixin):
 
 
 @dataclass
+class CreateIngressStreamKeyRequest(DataClassJsonMixin):
+    # ID of the stream key, chosen by you. Using the user's ID lets you address the key without storing anything
+    id: str = dc_field(metadata=dc_config(field_name="id"))
+    # User the stream joins the call as. Use a dedicated user per stream key
+    user_id: str = dc_field(metadata=dc_config(field_name="user_id"))
+
+
+@dataclass
+class CreateIngressStreamKeyResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # The app's ingest URL, pasted into the encoder's Server field
+    ingest_url: str = dc_field(metadata=dc_config(field_name="ingest_url"))
+    # The stream key's secret, pasted into the encoder's Stream Key field
+    secret: str = dc_field(metadata=dc_config(field_name="secret"))
+    # A stream key for the static RTMP ingest URL. The secret is returned only by the create and get endpoints
+    stream_key: "IngressStreamKeyResponse" = dc_field(
+        metadata=dc_config(field_name="stream_key")
+    )
+
+
+@dataclass
 class CreateMembershipLevelRequest(DataClassJsonMixin):
     # Unique identifier for the membership level
     id: str = dc_field(metadata=dc_config(field_name="id"))
@@ -12832,6 +12866,11 @@ class DeleteHistoryWindowTeamsResponse(DataClassJsonMixin):
 @dataclass
 class DeleteImportV2TaskResponse(DataClassJsonMixin):
     # Duration of the request in milliseconds
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+
+
+@dataclass
+class DeleteIngressStreamKeyResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
 
 
@@ -17610,6 +17649,19 @@ class GetImportV2TaskResponse(DataClassJsonMixin):
 
 
 @dataclass
+class GetIngressStreamKeyResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # The app's ingest URL, pasted into the encoder's Server field
+    ingest_url: str = dc_field(metadata=dc_config(field_name="ingest_url"))
+    # The stream key's secret, pasted into the encoder's Stream Key field
+    secret: str = dc_field(metadata=dc_config(field_name="secret"))
+    # A stream key for the static RTMP ingest URL. The secret is returned only by the create and get endpoints
+    stream_key: "IngressStreamKeyResponse" = dc_field(
+        metadata=dc_config(field_name="stream_key")
+    )
+
+
+@dataclass
 class GetManyMessagesResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
     # List of messages
@@ -18958,6 +19010,101 @@ class IngressStoppedEvent(DataClassJsonMixin):
     # The type of event: "ingress.stopped" in this case
     type: str = dc_field(
         default="ingress.stopped", metadata=dc_config(field_name="type")
+    )
+
+
+@dataclass
+class IngressStreamKeyRejectedEvent(DataClassJsonMixin):
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Why the connection was rejected: no_binding (the stream key is not bound to a call) or call_ended (the bound call has ended; deleting a call ends it). New reasons may be added
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+    # ID of the stream key
+    stream_key_id: str = dc_field(metadata=dc_config(field_name="stream_key_id"))
+    # User of the stream key
+    user_id: str = dc_field(metadata=dc_config(field_name="user_id"))
+    # The type of event: "ingress.stream_key.rejected" in this case
+    type: str = dc_field(
+        default="ingress.stream_key.rejected", metadata=dc_config(field_name="type")
+    )
+    # The call the stream key was bound to, or null
+    call_cid: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="call_cid")
+    )
+
+
+@dataclass
+class IngressStreamKeyRejectionResponse(DataClassJsonMixin):
+    # When the connection was rejected
+    at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Why the connection was rejected: no_binding or call_ended. New reasons may be added
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+
+
+@dataclass
+class IngressStreamKeyResponse(DataClassJsonMixin):
+    # Creation timestamp
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Unique identifier of the stream key
+    id: str = dc_field(metadata=dc_config(field_name="id"))
+    # Last update timestamp
+    updated_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="updated_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # User the stream joins the call as
+    user_id: str = dc_field(metadata=dc_config(field_name="user_id"))
+    # When the stream key was last bound
+    bound_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="bound_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    # CID of the call the stream key is bound to, or null
+    bound_call_cid: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="bound_call_cid")
+    )
+    # When an encoder last connected with this stream key
+    last_used_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="last_used_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    # Last rejection of a stream key
+    last_rejection: "Optional[IngressStreamKeyRejectionResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="last_rejection")
     )
 
 
@@ -33902,6 +34049,11 @@ class UnbanRequest(DataClassJsonMixin):
 
 @dataclass
 class UnbanResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+
+
+@dataclass
+class UnbindIngressStreamKeyResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
 
 

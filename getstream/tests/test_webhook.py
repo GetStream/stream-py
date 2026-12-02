@@ -924,6 +924,12 @@ class TestParseWebhookEvent:
             event = parse_webhook_event({"type": "ingress.stopped"})
         assert type(event).__name__ == "IngressStoppedEvent"
 
+    def test_parse_ingress_stream_key_rejected(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "ingress.stream_key.rejected"})
+        assert type(event).__name__ == "IngressStreamKeyRejectedEvent"
+
     def test_parse_member_added(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
