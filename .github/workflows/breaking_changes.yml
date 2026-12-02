@@ -21,8 +21,8 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
           NOT_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'sdk-not-breaking') }}
-          # wire applies to every SDK. go tickets carry no Python lines, so each one waits for a human to judge it here rather than pass unseen.
-          LISTS: (.wire // []) + (.go // [])
+          # The tickets the regen writes footers for: wire applies to every SDK, an sdk ticket only with a stream-py line.
+          LINED: .info as $i | ($i."x-stream-breaking-changes".wire // []) + [$i."x-stream-breaking-change-lines" // {} | to_entries | .[] | select(.value.sdk // [] | any_c(test("^stream-py "))) | .key]
         run: |
           set -euo pipefail
           # A fork's head commit resolves through this repository too. A 404 leaves the file empty: the commit predates .spec-version.
@@ -46,7 +46,8 @@ jobs:
           [[ $old =~ $tag_re ]] || old=
 
           # Sets kind to the YAML type of the tag's list. Only a missing list is tolerated; any other shape or a yq error fails the step.
-          expr=".info.\"x-stream-breaking-changes\" | $LISTS | unique | .[]"
+          # go tickets carry no Python lines, so each one waits for a human to judge it here rather than pass unseen.
+          expr="($LINED) + (.info.\"x-stream-breaking-changes\".go // []) | unique | .[]"
           list() {
             curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$1/openapi/v2/serverside-api.yaml" -o "$RUNNER_TEMP/spec.yaml" || { echo "::error::could not download the $1 spec"; exit 1; }
             kind=$(yq '.info."x-stream-breaking-changes" | tag' "$RUNNER_TEMP/spec.yaml")
@@ -81,9 +82,9 @@ jobs:
           bang='^[a-z]+(\([^)]*\))?!:'
           hold="If auto-merge is on, turn it off before adding '!', or the major merges as soon as this check passes."
           if [[ $TITLE =~ $bang ]]; then
-            # The regen writes footers from wire lines only, so a `!` speaks for no other added ticket until a human names it here.
+            # A `!` speaks for no added ticket outside LINED until a human names it here.
             unlined=
-            [ -z "$added" ] || unlined=$(comm -23 <(printf '%s\n' "$added") <(yq -r '.info."x-stream-breaking-changes".wire // [] | .[]' "$RUNNER_TEMP/spec.yaml" | sort))
+            [ -z "$added" ] || unlined=$(comm -23 <(printf '%s\n' "$added") <(yq -r "$LINED | .[]" "$RUNNER_TEMP/spec.yaml" | sort))
             missing=$(while read -r ticket; do [ -z "$ticket" ] || [[ $BODY == *"$ticket"* ]] || echo "$ticket"; done <<< "$unlined")
             if [ -z "$missing" ]; then echo "the title marks a major"; exit 0; fi
             echo "::error::The title marks a major, but no footer covers ${missing//$'\n'/, }, which has no Python lines. Name each in the PR body once you have judged it, with a BREAKING CHANGE footer if it breaks this SDK."
@@ -101,8 +102,102 @@ jobs:
           fi
           echo "::error::$new brings approved breaking changes (${added//$'\n'/, }). Add '!' to the PR title to release a major, or label the PR sdk-not-breaking and name each ticket in the PR body if none of them breaks this SDK. $hold"
           exit 1
+      # A hand-written change never moves .spec-version, and a regen can break callers in ways chat's check allows, so the public methods themselves are compared too, between the base tip and the merge commit.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: ${{ !cancelled() }}
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Public API stays compatible
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          NOT_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'sdk-not-breaking') }}
+        run: |
+          set -euo pipefail
+          # Python callers pass arguments by position or by keyword. Each removed method, and each method that dropped or renamed an argument, added a required one, took a default away, or moved a required or query argument, breaks them. The README asks callers to pass optional arguments by keyword, so an optional body argument is compatible wherever it lands. Query arguments keep their place because published guides pass them by position. Models are dataclasses that callers build by keyword, so they are not compared, and neither is the WebRTC client under video/rtc.
+          python3 - <<'PY' | sort > "$RUNNER_TEMP/incompatible"
+          import ast, subprocess
+
+          SKIP = ("getstream/tests/", "getstream/models/", "getstream/video/rtc/")
+
+
+          def defs(src, mod):
+              out = {}
+              for node in ast.parse(src).body:
+                  if isinstance(node, ast.ClassDef):
+                      funcs = [(node.name, f) for f in node.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))]
+                  elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                      funcs = [(mod.removeprefix("getstream."), node)]
+                  else:
+                      continue
+                  for owner, f in funcs:
+                      if f.name.startswith("_") and f.name != "__init__":
+                          continue
+                      a = f.args
+                      pos = a.posonlyargs + a.args
+                      defaults = [None] * (len(pos) - len(a.defaults)) + a.defaults
+                      params = [(p.arg, d, False) for p, d in zip(pos, defaults)] + [(p.arg, d, True) for p, d in zip(a.kwonlyargs, a.kw_defaults)]
+                      if params and params[0][0] in ("self", "cls"):
+                          params = params[1:]
+                      query = {v.id for c in ast.walk(f) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "build_query_param" for v in ast.walk(c) if isinstance(v, ast.Name)}
+                      calls = [(c.func.attr, {k.arg: k.value.id for k in c.keywords if isinstance(k.value, ast.Name)}) for c in ast.walk(f) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and ast.unparse(c.func.value) == "self.client"]
+                      # The sync and async modules share class names, so the async one is labelled.
+                      out[f"{mod}:{owner}.{f.name}"] = (f.name, params, f"{owner}.{f.name}".removesuffix(".__init__") + (" (async)" if "async_" in mod else ""), query, calls)
+              return out
+
+
+          # Channel, Call and Feed methods pass their arguments on to the client method they wrap, so they take its query arguments.
+          def wrap(methods):
+              query = {}
+              for method, _, _, q, _ in methods.values():
+                  query.setdefault(method, set()).update(q)
+              for _, _, _, q, calls in methods.values():
+                  q.update(v for target, kw in calls for a, v in kw.items() if a in query.get(target, ()))
+
+
+          def text(params):
+              return ", ".join(("*, " if kw and not any(k for _, _, k in params[:i]) else "") + n + ("" if d is None else "=" + ast.unparse(d)) for i, (n, d, kw) in enumerate(params))
+
+
+          def compatible(old, new, query):
+              po, pn = [n for n, _, kw in old if not kw], [n for n, _, kw in new if not kw]
+              od, nd = {n: d for n, d, _ in old}, {n: d for n, d, _ in new}
+              return all(n in pn and pn.index(n) == i for i, n in enumerate(po) if od[n] is None or n in query) and all(n in nd and (d is None or nd[n] is not None) for n, d in od.items()) and all(d is not None for n, d in nd.items() if n not in od)
+
+
+          def git(*args):
+              return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+
+
+          def modules(paths):
+              return [(p, p.removesuffix(".py").replace("/", ".")) for p in paths.split() if p.endswith(".py") and not p.startswith(SKIP)]
+
+
+          # The checkout is the merge commit, whose first parent is the base tip, so the difference is this PR's alone.
+          old, new = {}, {}
+          for path, mod in modules(git("ls-tree", "-r", "--name-only", "HEAD^1", "--", "getstream")):
+              old.update(defs(git("show", f"HEAD^1:{path}"), mod))
+          for path, mod in modules(git("ls-files", "--", "getstream")):
+              new.update(defs(open(path).read(), mod))
+          wrap(old)
+          for name, (method, params, label, query, _) in old.items():
+              if name not in new:
+                  print(f"{label}() removed")
+              elif not compatible(params, new[name][1], query):
+                  print(f"{label} takes ({text(new[name][1])}) instead of ({text(params)})")
+          PY
+          if [ ! -s "$RUNNER_TEMP/incompatible" ]; then echo "the public API stays compatible"; exit 0; fi
+          echo "incompatible public API changes:"
+          cat "$RUNNER_TEMP/incompatible"
+          bang='^[a-z]+(\([^)]*\))?!:'
+          if [[ $TITLE =~ $bang ]]; then echo "the title marks a major"; exit 0; fi
+          if [ "$NOT_BREAKING" = true ]; then echo "labelled sdk-not-breaking"; exit 0; fi
+          echo "::error::This PR breaks the public API (listed above). Prefer a compatible change. To release a major, add '!' to the PR title, plus a BREAKING CHANGE footer if the body has a BEGIN_COMMIT_OVERRIDE block; if no customer can hit these, label the PR sdk-not-breaking. If auto-merge is on, turn it off before adding '!', or the major merges as soon as this check passes."
+          exit 1
       # release-please reads a BEGIN_COMMIT_OVERRIDE block in place of the title, so the block releases a major only through a BREAKING CHANGE footer, whatever the title says.
       - name: Title and changelog agree on a major
+        if: ${{ !cancelled() }}
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
