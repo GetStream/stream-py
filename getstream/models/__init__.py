@@ -2443,6 +2443,10 @@ class AppResponseFields(DataClassJsonMixin):
     disable_permissions_checks: bool = dc_field(
         metadata=dc_config(field_name="disable_permissions_checks")
     )
+    # Whether outbound webhook payloads (HTTP, SQS, SNS and Pub/Sub) are gzip-compressed.
+    enable_hook_payload_compression: bool = dc_field(
+        metadata=dc_config(field_name="enable_hook_payload_compression")
+    )
     enforce_unique_usernames: str = dc_field(
         metadata=dc_config(field_name="enforce_unique_usernames")
     )
