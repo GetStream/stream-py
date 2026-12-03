@@ -7335,6 +7335,12 @@ class ChannelConfig(DataClassJsonMixin):
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
     )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
+    )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
     )
@@ -7510,6 +7516,12 @@ class ChannelConfigWithInfo(DataClassJsonMixin):
     )
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
+    )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
     )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
@@ -8970,6 +8982,12 @@ class ChannelTypeConfig(DataClassJsonMixin):
     )
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
+    )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
     )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
@@ -11391,6 +11409,14 @@ class CreateChannelTypeRequest(DataClassJsonMixin):
     mark_messages_pending: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="mark_messages_pending")
     )
+    # Seconds after creation during which the author can delete their own message, 0 means no limit
+    message_delete_window: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="message_delete_window")
+    )
+    # Seconds after creation during which the author can edit their own message, 0 means no limit
+    message_edit_window: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="message_edit_window")
+    )
     # Message retention. One of: infinite, numeric
     message_retention: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="message_retention")
@@ -11530,6 +11556,12 @@ class CreateChannelTypeResponse(DataClassJsonMixin):
     )
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
+    )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
     )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
@@ -17197,6 +17229,12 @@ class GetChannelTypeResponse(DataClassJsonMixin):
     )
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
+    )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
     )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
@@ -35200,6 +35238,12 @@ class UpdateChannelTypeRequest(DataClassJsonMixin):
     max_message_length: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="max_message_length")
     )
+    message_delete_window: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="message_edit_window")
+    )
     message_retention: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="message_retention")
     )
@@ -35321,6 +35365,12 @@ class UpdateChannelTypeResponse(DataClassJsonMixin):
     )
     max_message_length: int = dc_field(
         metadata=dc_config(field_name="max_message_length")
+    )
+    message_delete_window: int = dc_field(
+        metadata=dc_config(field_name="message_delete_window")
+    )
+    message_edit_window: int = dc_field(
+        metadata=dc_config(field_name="message_edit_window")
     )
     message_retention: str = dc_field(
         metadata=dc_config(field_name="message_retention")
