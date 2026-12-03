@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import functools
 import json
 import os
 from contextlib import contextmanager
-from typing import Any, Dict, Optional, Callable, Awaitable, TYPE_CHECKING
+from typing import Any, Dict, Optional, Callable, TypeVar, TYPE_CHECKING
 from contextvars import ContextVar
 import inspect
+
+F = TypeVar("F", bound=Callable[..., Any])
 
 if TYPE_CHECKING:
     from getstream.chat.channel import Channel
@@ -232,7 +235,8 @@ def get_current_channel_cid() -> Optional[str]:
 
 
 # Decorators for auto-attaching contextual IDs around method calls
-def attach_call_cid(func: Callable[..., Any]) -> Callable[..., Any]:
+def attach_call_cid(func: F) -> F:
+    @functools.wraps(func)
     def wrapper(self: BaseCall, *args, **kwargs):
         cid = f"{self.call_type}:{self.id}"
         token = _CTX_CALL_CID.set(cid)
@@ -243,12 +247,11 @@ def attach_call_cid(func: Callable[..., Any]) -> Callable[..., Any]:
 
     # also expose for introspection if needed
     setattr(wrapper, "_call_cid_attacher", True)
-    return wrapper
+    return wrapper  # type: ignore[return-value]
 
 
-def attach_call_cid_async(
-    func: Callable[..., Awaitable[Any]],
-) -> Callable[..., Awaitable[Any]]:
+def attach_call_cid_async(func: F) -> F:
+    @functools.wraps(func)
     async def wrapper(self: BaseCall, *args, **kwargs):
         cid = f"{self.call_type}:{self.id}"
         token = _CTX_CALL_CID.set(cid)
@@ -258,10 +261,11 @@ def attach_call_cid_async(
             _CTX_CALL_CID.reset(token)
 
     setattr(wrapper, "_call_cid_attacher", True)
-    return wrapper
+    return wrapper  # type: ignore[return-value]
 
 
-def attach_channel_cid(func: Callable[..., Any]) -> Callable[..., Any]:
+def attach_channel_cid(func: F) -> F:
+    @functools.wraps(func)
     def wrapper(self: Channel, *args, **kwargs):
         cid = f"{self.channel_type}:{self.channel_id}"
         token = _CTX_CHANNEL_CID.set(cid)
@@ -271,12 +275,11 @@ def attach_channel_cid(func: Callable[..., Any]) -> Callable[..., Any]:
             _CTX_CHANNEL_CID.reset(token)
 
     setattr(wrapper, "_channel_cid_attacher", True)
-    return wrapper
+    return wrapper  # type: ignore[return-value]
 
 
-def attach_channel_cid_async(
-    func: Callable[..., Awaitable[Any]],
-) -> Callable[..., Awaitable[Any]]:
+def attach_channel_cid_async(func: F) -> F:
+    @functools.wraps(func)
     async def wrapper(self: Channel, *args, **kwargs):
         cid = f"{self.channel_type}:{self.channel_id}"
         token = _CTX_CHANNEL_CID.set(cid)
@@ -286,7 +289,7 @@ def attach_channel_cid_async(
             _CTX_CHANNEL_CID.reset(token)
 
     setattr(wrapper, "_channel_cid_attacher", True)
-    return wrapper
+    return wrapper  # type: ignore[return-value]
 
 
 class _NullSpan:  # pragma: no cover - used when OTel is missing
@@ -393,23 +396,25 @@ def with_span(
     *,
     kind: Optional["SpanKind"] = None,
     attributes: Optional[Dict[str, Any]] = None,
-) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+) -> Callable[[F], F]:
     """Decorator to wrap a function in a span (sync or async)."""
 
-    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
+    def decorator(func: F) -> F:
         if inspect.iscoroutinefunction(func):
 
+            @functools.wraps(func)
             async def async_wrapper(*args, **kwargs):
                 with start_as_current_span(name, kind=kind, attributes=attributes):
                     return await func(*args, **kwargs)
 
-            return async_wrapper
+            return async_wrapper  # type: ignore[return-value]
 
+        @functools.wraps(func)
         def wrapper(*args, **kwargs):
             with start_as_current_span(name, kind=kind, attributes=attributes):
                 return func(*args, **kwargs)
 
-        return wrapper
+        return wrapper  # type: ignore[return-value]
 
     return decorator
 
@@ -426,16 +431,18 @@ def add_event(name: str, attributes: Optional[Dict[str, Any]] = None) -> None:
         return
 
 
-def operation_name(operation: str):
-    def decorator(func):
+def operation_name(operation: str) -> Callable[[F], F]:
+    def decorator(func: F) -> F:
+        @functools.wraps(func)
         async def async_wrapper(self, *args, **kwargs):
             self._operation_name = operation
             return await func(self, *args, **kwargs)
 
+        @functools.wraps(func)
         def wrapper(self, *args, **kwargs):
             self._operation_name = operation
             return func(self, *args, **kwargs)
 
-        return async_wrapper if inspect.iscoroutinefunction(func) else wrapper
+        return async_wrapper if inspect.iscoroutinefunction(func) else wrapper  # type: ignore[return-value]
 
     return decorator
