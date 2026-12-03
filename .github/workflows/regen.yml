@@ -96,12 +96,12 @@ jobs:
             if [ "${2:-}" = quiet ]; then echo "::notice::#$num $1, so a human merges it"; else human "$1"; fi
             exit 0
           }
-          # The approved breaking-change tickets the spec at commit $1 brings over the spec on $base.
+          # The approved breaking-change tickets the spec at commit $1 brings over the spec on $base, from the same lists as tickets() below.
           new_tickets() {
             local ref tag
             for ref in "$base" "$1"; do
               tag=$(gh api "repos/$GITHUB_REPOSITORY/contents/.spec-version?ref=$ref" -H 'Accept: application/vnd.github.raw' | sed -n 's/^spec: //p') && [ -n "$tag" ] || return 1
-              curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$tag/openapi/v2/serverside-api.yaml" | yq -r '(.info."x-stream-breaking-changes" // {}) | .[] | .[]' | sort -u > "$RUNNER_TEMP/tickets-$ref" || return 1
+              curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$tag/openapi/v2/serverside-api.yaml" | yq -r '.info."x-stream-breaking-changes" // {} | (.wire // []) + (.go // []) | .[]' | sort -u > "$RUNNER_TEMP/tickets-$ref" || return 1
             done
             comm -13 "$RUNNER_TEMP/tickets-$base" "$RUNNER_TEMP/tickets-$1"
           }
@@ -158,8 +158,11 @@ jobs:
                     completed/success) ;;
                     # The shared app and the repo-wide run-integration concurrency group, which drops a queued run, make a red or cancelled run often not the regen's fault, so up to three attempts run before a human is asked. The workflow_run trigger merges once a rerun passes.
                     completed/*)
-                      if [ "$attempt" -lt 3 ] && GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
-                      human "is waiting: integration tests failed $attempt times. SDK bot needs a human to check"
+                      if [ "$attempt" -lt 3 ]; then
+                        if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
+                        human "is waiting: its integration tests ended in $conclusion on attempt $attempt and could not be rerun. SDK bot needs a human to check"
+                      elif [ "$conclusion" = failure ]; then human "is waiting: integration tests failed $attempt times. SDK bot needs a human to check"
+                      else human "is waiting: integration tests ended in $conclusion on attempt $attempt. SDK bot needs a human to check"; fi
                       if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then echo "ping=true" >> "$GITHUB_OUTPUT"; fi
                       exit 0 ;;
                     ''|queued/|in_progress/|waiting/|pending/|requested/) continue ;;
