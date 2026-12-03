@@ -128,6 +128,9 @@ class AIVideoConfigRequest(DataClassJsonMixin):
     audio_config: "Optional[AIAudioConfigRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="audio_config")
     )
+    keyframe_config: "Optional[KeyframeConfigRequest]" = dc_field(
+        default=None, metadata=dc_config(field_name="keyframe_config")
+    )
 
 
 @dataclass
@@ -145,6 +148,9 @@ class AIVideoConfigResponse(DataClassJsonMixin):
     )
     audio_config: "Optional[AIAudioConfigResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="audio_config")
+    )
+    keyframe_config: "Optional[KeyframeConfigResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="keyframe_config")
     )
 
 
@@ -19315,6 +19321,38 @@ class Joins(DataClassJsonMixin):
     )
     join_success_rate: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="join_success_rate")
+    )
+
+
+@dataclass
+class KeyframeConfigRequest(DataClassJsonMixin):
+    # Stop scoring frames once one reaches the highest action the video rules can produce. The video's action is the same as scoring every frame, but its labels and per-frame results cover only the frames scored. Has no effect while a moderation rule has a video_content, video_rule or ocr_content condition, since those read the labels or text of every frame. Defaults to false
+    early_stop: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="early_stop")
+    )
+    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0. At most 100 frames are taken from a video, spread evenly over its length
+    frames_per_second: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="frames_per_second")
+    )
+    # How sampled frames are chosen for scoring. uniform (default) scores every sampled frame; scene_change scores a sampled frame only when the scene changed, it is the first frame, or 10 s passed since the last scored frame
+    strategy: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="strategy")
+    )
+
+
+@dataclass
+class KeyframeConfigResponse(DataClassJsonMixin):
+    # Stop scoring frames once one reaches the highest action the video rules can produce. The video's action is the same as scoring every frame, but its labels and per-frame results cover only the frames scored. Has no effect while a moderation rule has a video_content, video_rule or ocr_content condition, since those read the labels or text of every frame. Defaults to false
+    early_stop: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="early_stop")
+    )
+    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0. At most 100 frames are taken from a video, spread evenly over its length
+    frames_per_second: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="frames_per_second")
+    )
+    # How sampled frames are chosen for scoring. uniform (default) scores every sampled frame; scene_change scores a sampled frame only when the scene changed, it is the first frame, or 10 s passed since the last scored frame
+    strategy: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="strategy")
     )
 
 
