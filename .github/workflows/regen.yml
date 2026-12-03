@@ -96,12 +96,12 @@ jobs:
             if [ "${2:-}" = quiet ]; then echo "::notice::#$num $1, so a human merges it"; else human "$1"; fi
             exit 0
           }
-          # The approved breaking-change tickets the spec at commit $1 brings over the spec on $base, from the same lists as tickets() below.
+          # The approved breaking-change tickets the spec at commit $1 brings over the spec on $base, from the same lists as the Breaking changes check.
           new_tickets() {
             local ref tag
             for ref in "$base" "$1"; do
               tag=$(gh api "repos/$GITHUB_REPOSITORY/contents/.spec-version?ref=$ref" -H 'Accept: application/vnd.github.raw' | sed -n 's/^spec: //p') && [ -n "$tag" ] || return 1
-              curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$tag/openapi/v2/serverside-api.yaml" | yq -r '.info."x-stream-breaking-changes" // {} | (.wire // []) + (.go // []) | .[]' | sort -u > "$RUNNER_TEMP/tickets-$ref" || return 1
+              curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$tag/openapi/v2/serverside-api.yaml" | yq -r '(.info as $i | ($i."x-stream-breaking-changes".wire // []) + [$i."x-stream-breaking-change-lines" // {} | to_entries | .[] | select(.value.sdk // [] | any_c(test("^stream-py "))) | .key]) + (.info."x-stream-breaking-changes".go // []) | .[]' | sort -u > "$RUNNER_TEMP/tickets-$ref" || return 1
             done
             comm -13 "$RUNNER_TEMP/tickets-$base" "$RUNNER_TEMP/tickets-$1"
           }
