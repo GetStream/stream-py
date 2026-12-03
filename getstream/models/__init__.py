@@ -21397,10 +21397,6 @@ class MessageResponse(DataClassJsonMixin):
     thread_participants: "Optional[List[UserResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="thread_participants")
     )
-    # User response object
-    deleted_by: "Optional[UserResponse]" = dc_field(
-        default=None, metadata=dc_config(field_name="deleted_by")
-    )
     draft: "Optional[DraftResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="draft")
     )
@@ -31647,10 +31643,6 @@ class SearchResultMessage(DataClassJsonMixin):
     # Represents channel in chat
     channel: "Optional[ChannelResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="channel")
-    )
-    # User response object
-    deleted_by: "Optional[UserResponse]" = dc_field(
-        default=None, metadata=dc_config(field_name="deleted_by")
     )
     draft: "Optional[DraftResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="draft")
