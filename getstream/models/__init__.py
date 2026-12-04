@@ -4442,6 +4442,9 @@ class BroadcastDailyRollup(DataClassJsonMixin):
     broadcasts_with_screenshare: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="broadcasts_with_screenshare")
     )
+    received_resolution: "Optional[RollupReceivedResolution]" = dc_field(
+        default=None, metadata=dc_config(field_name="received_resolution")
+    )
 
 
 @dataclass
@@ -4456,6 +4459,9 @@ class BroadcastDigest(DataClassJsonMixin):
     segments: "Segments" = dc_field(metadata=dc_config(field_name="segments"))
     source: "SourceHealth" = dc_field(metadata=dc_config(field_name="source"))
     viewers: "ViewerBehavior" = dc_field(metadata=dc_config(field_name="viewers"))
+    received_resolution: "Optional[ReceivedResolution]" = dc_field(
+        default=None, metadata=dc_config(field_name="received_resolution")
+    )
 
 
 @dataclass
@@ -6462,7 +6468,7 @@ class CallStatsReportReadyEvent(DataClassJsonMixin):
     counts: "CallStatsParticipantCounts" = dc_field(
         metadata=dc_config(field_name="counts")
     )
-    # The type of event, "call.report_ready" in this case
+    # The type of event, "call.stats_report_ready" in this case
     type: str = dc_field(
         default="call.stats_report_ready", metadata=dc_config(field_name="type")
     )
@@ -28995,6 +29001,38 @@ class ReadStateResponse(DataClassJsonMixin):
 
 
 @dataclass
+class ReceivedResolution(DataClassJsonMixin):
+    note: str = dc_field(metadata=dc_config(field_name="note"))
+    coverage: "ReceivedResolutionCoverage" = dc_field(
+        metadata=dc_config(field_name="coverage")
+    )
+    publisher_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="publisher_seconds_by_tier")
+    )
+    viewer_bytes_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_bytes_by_tier")
+    )
+    viewer_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_seconds_by_tier")
+    )
+    viewers_by_max_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewers_by_max_tier")
+    )
+
+
+@dataclass
+class ReceivedResolutionCoverage(DataClassJsonMixin):
+    sfus: int = dc_field(metadata=dc_config(field_name="sfus"))
+    usage_reports_found: bool = dc_field(
+        metadata=dc_config(field_name="usage_reports_found")
+    )
+    user_sessions: int = dc_field(metadata=dc_config(field_name="user_sessions"))
+    absent_reason: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="absent_reason")
+    )
+
+
+@dataclass
 class RecordSettings(DataClassJsonMixin):
     mode: str = dc_field(metadata=dc_config(field_name="mode"))
     audio_only: Optional[bool] = dc_field(
@@ -30134,6 +30172,18 @@ class Role(DataClassJsonMixin):
     )
     # List of scopes where this role is currently present. `.app` means that role is present in app-level grants
     scopes: List[str] = dc_field(metadata=dc_config(field_name="scopes"))
+
+
+@dataclass
+class RollupReceivedResolution(DataClassJsonMixin):
+    broadcasts_total: int = dc_field(metadata=dc_config(field_name="broadcasts_total"))
+    broadcasts_with_usage: int = dc_field(
+        metadata=dc_config(field_name="broadcasts_with_usage")
+    )
+    note: str = dc_field(metadata=dc_config(field_name="note"))
+    viewer_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_seconds_by_tier")
+    )
 
 
 @dataclass
