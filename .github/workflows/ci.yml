@@ -96,7 +96,7 @@ jobs:
     name: 🧪 Tests
     needs: [release-only, unit]
     if: ${{ !cancelled() }}
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     steps:
       - name: Check the unit lane
         env:
