@@ -11,7 +11,7 @@ on:
       tag:
         description: Protocol release, e.g. openapi-v240.4.0. Empty takes the latest.
         required: false
-  # Each finished integration attempt is handled right away: a pass merges the PR, a first red one is rerun even after the run that pushed has given up waiting, and a red rerun reaches a human.
+  # Each finished integration attempt is handled right away: a pass merges the PR, a red one is rerun up to three attempts even after the run that pushed has given up waiting, and a third red attempt reaches a human.
   workflow_run:
     workflows: [Regen integration]
     types: [completed]
@@ -93,8 +93,33 @@ jobs:
           # Leaves a major to a human, who merges it in a breaking-change window, and disarms any auto-merge so an approval alone cannot merge it.
           hold() {
             gh pr merge "$num" --disable-auto 2>/dev/null || true
-            if [ "${2:-}" = quiet ]; then echo "::notice::#$num $1, so a human merges it"; else human "$1, so a human merges it"; fi
+            if [ "${2:-}" = quiet ]; then echo "::notice::#$num $1, so a human merges it"; else human "$1"; fi
             exit 0
+          }
+          # The approved breaking-change tickets the spec at commit $1 brings over the spec on $base: tickets new to the Breaking changes check's lists and, when both specs carry lines, tickets that gained a line the footers use. A base spec without a list cannot say which are new, as in that check.
+          new_tickets() {
+            local ref tag lines=true
+            for ref in "$base" "$1"; do
+              tag=$(gh api "repos/$GITHUB_REPOSITORY/contents/.spec-version?ref=$ref" -H 'Accept: application/vnd.github.raw' | sed -n 's/^spec: //p') && [ -n "$tag" ] || return 1
+              curl -fsSL "https://raw.githubusercontent.com/GetStream/protocol/$tag/openapi/v2/serverside-api.yaml" -o "$RUNNER_TEMP/tickets-$ref.yaml" || return 1
+              yq -e '.info."x-stream-breaking-changes"' "$RUNNER_TEMP/tickets-$ref.yaml" > /dev/null 2>&1 || return 1
+              yq -e '.info."x-stream-breaking-change-lines"' "$RUNNER_TEMP/tickets-$ref.yaml" > /dev/null 2>&1 || lines=false
+            done
+            for ref in "$base" "$1"; do
+              { yq -r '(.info as $i | ($i."x-stream-breaking-changes".wire // []) + [$i."x-stream-breaking-change-lines" // {} | to_entries | .[] | select(.value.sdk // [] | any_c(test("^stream-py "))) | .key]) + (.info."x-stream-breaking-changes".go // []) | .[]' "$RUNNER_TEMP/tickets-$ref.yaml" && if [ "$lines" = true ]; then yq -r '.info."x-stream-breaking-change-lines" // {} | to_entries | .[] | .key as $t | (.value.wire // []) + (.value.sdk // [] | map(select(test("^stream-py ")))) | .[] | $t + "\t" + .' "$RUNNER_TEMP/tickets-$ref.yaml"; fi; } | sort -u > "$RUNNER_TEMP/tickets-$ref" || return 1
+            done
+            comm -13 "$RUNNER_TEMP/tickets-$base" "$RUNNER_TEMP/tickets-$1" | cut -f1 | sort -u
+          }
+          # What a human judges in a breaking regen at commit $1: the tickets behind it, or that none explains it.
+          held() {
+            local t list n
+            t=$(new_tickets "$1") || { echo "is held as breaking. See the PR body and the Breaking changes check"; return; }
+            [ -n "$t" ] || { echo "is held as breaking, but no approved ticket explains it. See the PR body and the Breaking changes check"; return; }
+            list=$(head -3 <<< "$t" | while read -r id date; do printf '<https://linear.app/stream/issue/%s|%s %s>, ' "$id" "$id" "$date"; done)
+            list=${list%, }
+            n=$(wc -l <<< "$t")
+            if [ "$n" -gt 3 ]; then list="$list and $((n - 3)) more"; fi
+            echo "is held as breaking: $list. Label sdk-not-breaking if no customer can hit them, otherwise hold for the next window"
           }
           # Whether a human took the open `!` PR: a `!` the regen wrote moves on with each newer tag, and a human takes the PR by renaming it or editing its body. A read error stops the run rather than overwrite their edit.
           took() {
@@ -118,7 +143,7 @@ jobs:
             # Posted when this run changed the PR's breaking changes ($prev is the body it replaced), not on every run that finds them unchanged.
             if grep -q '^BREAKING CHANGE: ' <<< "$body"; then
               if [ "$(grep '^BREAKING CHANGE: ' <<< "$body")" = "$(grep '^BREAKING CHANGE: ' <<< "${prev-$body}" || true)" ]; then hold "carries breaking changes" quiet; fi
-              hold "carries breaking changes"
+              hold "$(held "$1")"
             fi
             for _ in $(seq 45); do
               sleep 60
@@ -136,10 +161,12 @@ jobs:
                   conclusion=${state#completed/}
                   case $state in
                     completed/success) ;;
-                    # The shared app and the repo-wide run-integration concurrency group, which drops a queued run, make a first red or cancelled run often not the regen's fault. The workflow_run trigger merges once the rerun passes.
+                    # The shared app and the repo-wide run-integration concurrency group, which drops a queued run, make a red or cancelled run often not the regen's fault, so up to three attempts run before a human is asked. The workflow_run trigger merges once a rerun passes.
                     completed/*)
-                      if [ "$attempt" = 1 ] && GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion, and a pass merges it"; exit 0; fi
-                      human "has integration tests that ended in $conclusion on attempt $attempt, so a human takes it from here"
+                      if [ "$attempt" -lt 3 ]; then
+                        if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
+                        human "is waiting: its integration tests ended in $conclusion on attempt $attempt and could not be rerun. SDK bot needs a human to check"
+                      else human "is waiting: integration tests failed after several retries. SDK bot needs a human to check"; fi
                       if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then echo "ping=true" >> "$GITHUB_OUTPUT"; fi
                       exit 0 ;;
                     ''|queued/|in_progress/|waiting/|pending/|requested/) continue ;;
@@ -289,4 +316,4 @@ jobs:
           if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "SLACK_WEBHOOK_URL is not set, so nothing is posted"; exit 0; fi
           mention=
           if [ "$PING" = true ] || [ -z "$NOTE" ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
-          jq -n --arg text "${mention}:warning: stream-py auto-regen ${NOTE:-failed}. <$RUN|Details>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+          jq -n --arg text "${mention}stream-py regen ${NOTE:-failed}. <$RUN|Details>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
