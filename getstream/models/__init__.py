@@ -4435,6 +4435,9 @@ class BroadcastDailyRollup(DataClassJsonMixin):
     poor_viewers_by_cause: "PoorByCause" = dc_field(
         metadata=dc_config(field_name="poor_viewers_by_cause")
     )
+    broadcasts_with_screenshare: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="broadcasts_with_screenshare")
+    )
 
 
 @dataclass
@@ -25272,6 +25275,16 @@ class PublishedTrackMetrics(DataClassJsonMixin):
 
 
 @dataclass
+class PublishedTracks(DataClassJsonMixin):
+    audio: bool = dc_field(metadata=dc_config(field_name="audio"))
+    screenshare: bool = dc_field(metadata=dc_config(field_name="screenshare"))
+    screenshare_audio: bool = dc_field(
+        metadata=dc_config(field_name="screenshare_audio")
+    )
+    video: bool = dc_field(metadata=dc_config(field_name="video"))
+
+
+@dataclass
 class PublisherAllMetrics(DataClassJsonMixin):
     audio: "Optional[PublisherAudioMetrics]" = dc_field(
         default=None, metadata=dc_config(field_name="audio")
@@ -25318,6 +25331,9 @@ class PublisherSession(DataClassJsonMixin):
     tool: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="tool"))
     encoding: "Optional[EncodingProfile]" = dc_field(
         default=None, metadata=dc_config(field_name="encoding")
+    )
+    published_tracks: "Optional[PublishedTracks]" = dc_field(
+        default=None, metadata=dc_config(field_name="published_tracks")
     )
 
 
@@ -32508,6 +32524,9 @@ class SourceHealth(DataClassJsonMixin):
     )
     publisher_sessions: "List[PublisherSession]" = dc_field(
         metadata=dc_config(field_name="publisher_sessions")
+    )
+    screenshare_used: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="screenshare_used")
     )
 
 
