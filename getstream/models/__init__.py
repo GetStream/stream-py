@@ -3787,6 +3787,10 @@ class BanRequest(DataClassJsonMixin):
     delete_reactions: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="delete_reactions")
     )
+    # Feed where the ban applies, in group:id format. Cannot be combined with channel scope, shadow, IP bans or message/reaction deletion.
+    feed_fid: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="feed_fid")
+    )
     # Whether to ban the user's IP address
     ip_ban: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="ip_ban")
@@ -14351,6 +14355,47 @@ class FeatureActivationMode:
 
 
 @dataclass
+class FeedBanResponse(DataClassJsonMixin):
+    # Time the ban was first created
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Feed where the ban applies, in group:id format
+    feed_fid: str = dc_field(metadata=dc_config(field_name="feed_fid"))
+    # Explanation for the ban
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+    # ID of the banned user
+    target_user_id: str = dc_field(metadata=dc_config(field_name="target_user_id"))
+    # ID of the moderator who issued the ban, when available
+    created_by_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="created_by_id")
+    )
+    # Ban expiry time. Absent for permanent bans.
+    expires: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="expires",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    # User response object
+    created_by: "Optional[UserResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="created_by")
+    )
+    # User response object
+    user: "Optional[UserResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="user")
+    )
+
+
+@dataclass
 class FeedCreatedEvent(DataClassJsonMixin):
     # Date/time of creation
     created_at: datetime = dc_field(
@@ -14917,6 +14962,7 @@ class FeedOwnCapability:
     ADD_ACTIVITY_REACTION: Final[FeedOwnCapabilityType] = "add-activity-reaction"
     ADD_COMMENT: Final[FeedOwnCapabilityType] = "add-comment"
     ADD_COMMENT_REACTION: Final[FeedOwnCapabilityType] = "add-comment-reaction"
+    BAN_FEED_MEMBER: Final[FeedOwnCapabilityType] = "ban-feed-member"
     CREATE_FEED: Final[FeedOwnCapabilityType] = "create-feed"
     DELETE_ANY_ACTIVITY: Final[FeedOwnCapabilityType] = "delete-any-activity"
     DELETE_ANY_COMMENT: Final[FeedOwnCapabilityType] = "delete-any-comment"
@@ -26897,6 +26943,37 @@ class QueryDraftsResponse(DataClassJsonMixin):
     # Drafts
     drafts: "List[DraftResponse]" = dc_field(metadata=dc_config(field_name="drafts"))
     next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
+
+
+@dataclass
+class QueryFeedBansRequest(DataClassJsonMixin):
+    # Include expired bans in addition to active bans. Defaults to false.
+    include_expired: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_expired")
+    )
+    # Page size. Defaults to 25; maximum 100.
+    limit: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="limit")
+    )
+    # Cursor for the next page
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    # Cursor for the previous page
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
+    # Optionally restrict results to this exact user ID
+    target_user_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="target_user_id")
+    )
+
+
+@dataclass
+class QueryFeedBansResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # Feed bans matching the query
+    bans: "List[FeedBanResponse]" = dc_field(metadata=dc_config(field_name="bans"))
+    # Cursor for the next page
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    # Cursor for the previous page
     prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
 
 
