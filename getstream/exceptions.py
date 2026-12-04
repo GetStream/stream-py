@@ -171,11 +171,13 @@ def _fields_from_response(
 
     api_error: Optional[APIError] = None
     parse_error: Optional[BaseException] = None
+    parsed_json: Any = None
     if response.content:
         try:
-            parsed_json: Any = json.loads(response.content)
+            parsed_json = json.loads(response.content)
             api_error = APIError.from_dict(parsed_json)
-        except (ValueError, AttributeError, TypeError) as e:
+        except (KeyError, ValueError, AttributeError, TypeError) as e:
+            # KeyError: a JSON body without a field APIError requires, such as a proxy's {"message": ...}.
             api_error = None
             parse_error = e
 
@@ -205,7 +207,10 @@ def _fields_from_response(
         {
             "status_code": response.status_code,
             "code": 0,
-            "message": f"failed to parse error response: unexpected server response code {response.status_code}",
+            "message": parsed_json.get("message")
+            if isinstance(parsed_json, dict)
+            and isinstance(parsed_json.get("message"), str)
+            else f"failed to parse error response: unexpected server response code {response.status_code}",
             "exception_fields": {},
             "unrecoverable": False,
             "raw_response_body": raw_body,
