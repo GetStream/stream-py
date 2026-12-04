@@ -1692,6 +1692,35 @@ class FeedsRestClient(BaseClient):
             json=json,
         )
 
+    @telemetry.operation_name("getstream.api.feeds.query_feed_bans")
+    def query_feed_bans(
+        self,
+        feed_group_id: str,
+        feed_id: str,
+        include_expired: Optional[bool] = None,
+        limit: Optional[int] = None,
+        next: Optional[str] = None,
+        prev: Optional[str] = None,
+        target_user_id: Optional[str] = None,
+    ) -> StreamResponse[QueryFeedBansResponse]:
+        path_params = {
+            "feed_group_id": feed_group_id,
+            "feed_id": feed_id,
+        }
+        json = QueryFeedBansRequest(
+            include_expired=include_expired,
+            limit=limit,
+            next=next,
+            prev=prev,
+            target_user_id=target_user_id,
+        ).to_dict()
+        return self.post(
+            "/api/v2/feeds/feed_groups/{feed_group_id}/feeds/{feed_id}/bans/query",
+            QueryFeedBansResponse,
+            path_params=path_params,
+            json=json,
+        )
+
     @telemetry.operation_name("getstream.api.feeds.change_feed_visibility")
     def change_feed_visibility(
         self,
