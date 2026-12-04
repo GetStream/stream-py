@@ -166,8 +166,7 @@ jobs:
                       if [ "$attempt" -lt 3 ]; then
                         if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
                         human "is waiting: its integration tests ended in $conclusion on attempt $attempt and could not be rerun. SDK bot needs a human to check"
-                      elif [ "$conclusion" = failure ]; then human "is waiting: integration tests failed $attempt times. SDK bot needs a human to check"
-                      else human "is waiting: integration tests ended in $conclusion on attempt $attempt. SDK bot needs a human to check"; fi
+                      else human "is waiting: integration tests failed after several retries. SDK bot needs a human to check"; fi
                       if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then echo "ping=true" >> "$GITHUB_OUTPUT"; fi
                       exit 0 ;;
                     ''|queued/|in_progress/|waiting/|pending/|requested/) continue ;;
