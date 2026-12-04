@@ -140,6 +140,13 @@ def test_api_exception_from_json_body_without_code():
     assert exc.message == "bad gateway"
 
 
+def test_api_exception_from_json_body_with_empty_message():
+    exc = build_api_exception(_make_response(502, body={"message": ""}))
+    assert exc.message == (
+        "failed to parse error response: unexpected server response code 502"
+    )
+
+
 def test_api_exception_exposes_unrecoverable_when_set_true():
     body = {
         "StatusCode": 400,

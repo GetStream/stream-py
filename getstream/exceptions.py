@@ -39,7 +39,8 @@ class StreamApiException(StreamException):
     Raised with code=0 and message='failed to parse error response: unexpected
     server response code <status>' when an HTTP response was received but the
     body could not be parsed as an APIError envelope; in that case ``__cause__``
-    carries the underlying parse error.
+    carries the underlying parse error. A JSON body with a non-empty ``message``
+    but no APIError fields keeps that message instead.
     """
 
     def __init__(
@@ -210,6 +211,7 @@ def _fields_from_response(
             "message": parsed_json.get("message")
             if isinstance(parsed_json, dict)
             and isinstance(parsed_json.get("message"), str)
+            and parsed_json["message"]
             else f"failed to parse error response: unexpected server response code {response.status_code}",
             "exception_fields": {},
             "unrecoverable": False,
