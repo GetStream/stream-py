@@ -178,10 +178,10 @@ jobs:
                 *) echo "::warning::could not read the required checks of #$num: $checks" ;;
               esac
             done
-            # One heads-up per head commit and reason: a later run that gives up on the same commit for the same reason, such as the daily one, finds the PR comment the first one left and stays quiet.
+            # One heads-up per head commit and reason: a later run that gives up on the same commit for the same reason, such as the daily one, finds the PR comment the first one left and stays quiet. Only the app's own comments count, so no one else can mute the heads-up.
             reason=${refusal:+. GitHub says: $refusal}
             marker="Did not merge $1 within 45 minutes$reason"
-            comments=$(gh pr view "$num" --json comments --jq '.comments[].body') || comments=
+            comments=$(gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | .body') || comments=
             if grep -qxF "$marker" <<< "$comments"; then echo "::notice::#$num did not merge within 45 minutes, which an earlier run already reported for $1"; exit 0; fi
             gh pr comment "$num" --body "$marker" || true
             human "did not merge within 45 minutes$reason"
