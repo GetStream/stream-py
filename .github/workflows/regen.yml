@@ -178,12 +178,13 @@ jobs:
                 *) echo "::warning::could not read the required checks of #$num: $checks" ;;
               esac
             done
-            # One heads-up per head commit: a later run that gives up on the same commit, such as the daily one, finds the PR comment the first one left and stays quiet.
-            marker="Did not merge $1 within 45 minutes"
+            # One heads-up per head commit and reason: a later run that gives up on the same commit for the same reason, such as the daily one, finds the PR comment the first one left and stays quiet.
+            reason=${refusal:+. GitHub says: $refusal}
+            marker="Did not merge $1 within 45 minutes$reason"
             comments=$(gh pr view "$num" --json comments --jq '.comments[].body') || comments=
-            if grep -qF "$marker" <<< "$comments"; then echo "::notice::#$num did not merge within 45 minutes, which an earlier run already reported for $1"; exit 0; fi
-            gh pr comment "$num" --body "$marker${refusal:+. GitHub says: $refusal}" || true
-            human "did not merge within 45 minutes${refusal:+. GitHub says: $refusal}"
+            if grep -qxF "$marker" <<< "$comments"; then echo "::notice::#$num did not merge within 45 minutes, which an earlier run already reported for $1"; exit 0; fi
+            gh pr comment "$num" --body "$marker" || true
+            human "did not merge within 45 minutes$reason"
             exit 1
           }
 
