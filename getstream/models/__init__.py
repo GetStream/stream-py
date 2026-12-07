@@ -4425,6 +4425,8 @@ class BroadcastDailyRollup(DataClassJsonMixin):
     day: str = dc_field(metadata=dc_config(field_name="day"))
     dead_air_s: int = dc_field(metadata=dc_config(field_name="dead_air_s"))
     hours_watched: float = dc_field(metadata=dc_config(field_name="hours_watched"))
+    # Number of the day's interruption incidents, host-side restarts included. Deprecated: Use delivery_incident_windows and source_incident_windows, which split this count in two.
+    # Deprecated
     incident_windows: int = dc_field(metadata=dc_config(field_name="incident_windows"))
     max_peak_concurrent_viewers: int = dc_field(
         metadata=dc_config(field_name="max_peak_concurrent_viewers")
@@ -4438,14 +4440,26 @@ class BroadcastDailyRollup(DataClassJsonMixin):
     top_broadcasts: "List[TopBroadcast]" = dc_field(
         metadata=dc_config(field_name="top_broadcasts")
     )
+    # Deprecated
     poor_viewers_by_cause: "PoorByCause" = dc_field(
         metadata=dc_config(field_name="poor_viewers_by_cause")
     )
     broadcasts_with_screenshare: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="broadcasts_with_screenshare")
     )
+    # Number of the day's quality.delivery_incidents.
+    delivery_incident_windows: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="delivery_incident_windows")
+    )
+    # Number of the day's quality.source_incidents.
+    source_incident_windows: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="source_incident_windows")
+    )
     received_resolution: "Optional[RollupReceivedResolution]" = dc_field(
         default=None, metadata=dc_config(field_name="received_resolution")
+    )
+    unstable_viewers_by_cause: "Optional[UnstableByCause]" = dc_field(
+        default=None, metadata=dc_config(field_name="unstable_viewers_by_cause")
     )
 
 
@@ -4456,6 +4470,7 @@ class BroadcastDigest(DataClassJsonMixin):
     broadcast: "BroadcastInfo" = dc_field(metadata=dc_config(field_name="broadcast"))
     coverage: "Coverage" = dc_field(metadata=dc_config(field_name="coverage"))
     joins: "Joins" = dc_field(metadata=dc_config(field_name="joins"))
+    # Deprecated
     poor_tail: "PoorTail" = dc_field(metadata=dc_config(field_name="poor_tail"))
     quality: "Quality" = dc_field(metadata=dc_config(field_name="quality"))
     segments: "Segments" = dc_field(metadata=dc_config(field_name="segments"))
@@ -4463,6 +4478,9 @@ class BroadcastDigest(DataClassJsonMixin):
     viewers: "ViewerBehavior" = dc_field(metadata=dc_config(field_name="viewers"))
     received_resolution: "Optional[ReceivedResolution]" = dc_field(
         default=None, metadata=dc_config(field_name="received_resolution")
+    )
+    unstable_tail: "Optional[UnstableTail]" = dc_field(
+        default=None, metadata=dc_config(field_name="unstable_tail")
     )
 
 
@@ -4491,11 +4509,17 @@ class BroadcastSegment(DataClassJsonMixin):
     p5_quality_score: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="p5_quality_score")
     )
+    # Share of the bucket's scored connections under 70. Deprecated: Use unstable_pct, the same value.
+    # Deprecated
     poor_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="poor_pct")
     )
     share_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="share_pct")
+    )
+    # Share of the bucket's scored connections under 70 (below grade B).
+    unstable_pct: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="unstable_pct")
     )
     watch_share_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="watch_share_pct")
@@ -6366,8 +6390,17 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     call_event_count: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="call_event_count")
     )
+    cq_grade: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_grade")
+    )
+    cq_network_score: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_network_score")
+    )
     cq_score: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="cq_score")
+    )
+    cq_stable_pct: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_stable_pct")
     )
     max_freezes_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="max_freezes_duration_ms")
@@ -6377,6 +6410,9 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     )
     total_participant_duration: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="total_participant_duration")
+    )
+    cq_affected_by: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_affected_by")
     )
 
 
@@ -6392,6 +6428,12 @@ class CallStatsParticipantSession(DataClassJsonMixin):
     )
     browser_version: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="browser_version")
+    )
+    cq_grade: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_grade")
+    )
+    cq_network_score: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_network_score")
     )
     cq_score: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="cq_score")
@@ -6448,6 +6490,9 @@ class CallStatsParticipantSession(DataClassJsonMixin):
     )
     webrtc_version: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="webrtc_version")
+    )
+    cq_affected_by: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="cq_affected_by")
     )
     location: "Optional[CallStatsLocation]" = dc_field(
         default=None, metadata=dc_config(field_name="location")
@@ -6511,6 +6556,9 @@ class CallStatsReportSummaryResponse(DataClassJsonMixin):
     )
     min_user_rating: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="min_user_rating")
+    )
+    quality_grade: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="quality_grade")
     )
     quality_score: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="quality_score")
@@ -13274,11 +13322,17 @@ class DeliveryZoneSegment(DataClassJsonMixin):
     p5_quality_score: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="p5_quality_score")
     )
+    # Share of the bucket's scored connections under 70. Deprecated: Use unstable_pct, the same value.
+    # Deprecated
     poor_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="poor_pct")
     )
     share_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="share_pct")
+    )
+    # Share of the bucket's scored connections under 70 (below grade B).
+    unstable_pct: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="unstable_pct")
     )
     watch_share_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="watch_share_pct")
@@ -13573,6 +13627,9 @@ class EncodingProfile(DataClassJsonMixin):
     )
     simulcast_layers: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="simulcast_layers")
+    )
+    video: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="video")
     )
 
 
@@ -18448,6 +18505,16 @@ class GoogleVisionConfig(DataClassJsonMixin):
     enabled: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="enabled")
     )
+
+
+@dataclass
+class GradeShares(DataClassJsonMixin):
+    a: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="a"))
+    b: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="b"))
+    c: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="c"))
+    d: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="d"))
+    e: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="e"))
+    f: Optional[float] = dc_field(default=None, metadata=dc_config(field_name="f"))
 
 
 @dataclass
@@ -25948,6 +26015,8 @@ class Quality(DataClassJsonMixin):
     viewer_interruption_note: str = dc_field(
         metadata=dc_config(field_name="viewer_interruption_note")
     )
+    # Windows where many viewers were interrupted at once, host-side restarts included. Deprecated: Use delivery_incidents and source_incidents, which split these incidents in two.
+    # Deprecated
     interruption_incidents: "List[Incident]" = dc_field(
         metadata=dc_config(field_name="interruption_incidents")
     )
@@ -25957,9 +26026,11 @@ class Quality(DataClassJsonMixin):
     connection_avg_latency_ms: "Percentiles" = dc_field(
         metadata=dc_config(field_name="connection_avg_latency_ms")
     )
+    # Deprecated
     score_bands_by_connection_pct: "ScoreBands" = dc_field(
         metadata=dc_config(field_name="score_bands_by_connection_pct")
     )
+    # Deprecated
     score_bands_by_watch_time_pct: "ScoreBands" = dc_field(
         metadata=dc_config(field_name="score_bands_by_watch_time_pct")
     )
@@ -25972,10 +26043,25 @@ class Quality(DataClassJsonMixin):
     viewer_interruption_rate_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="viewer_interruption_rate_pct")
     )
+    # The interruption incidents not caused by the host: viewers interrupted at once by delivery.
+    delivery_incidents: "Optional[List[Incident]]" = dc_field(
+        default=None, metadata=dc_config(field_name="delivery_incidents")
+    )
+    # The interruption incidents caused by the host's own restart: viewers rejoined in sync while the host's stream restarted on an SFU that stayed up.
+    source_incidents: "Optional[List[Incident]]" = dc_field(
+        default=None, metadata=dc_config(field_name="source_incidents")
+    )
+    grade_shares_by_connection_pct: "Optional[GradeShares]" = dc_field(
+        default=None, metadata=dc_config(field_name="grade_shares_by_connection_pct")
+    )
+    grade_shares_by_watch_time_pct: "Optional[GradeShares]" = dc_field(
+        default=None, metadata=dc_config(field_name="grade_shares_by_watch_time_pct")
+    )
 
 
 @dataclass
 class QualityScoreReport(DataClassJsonMixin):
+    scheme: str = dc_field(metadata=dc_config(field_name="scheme"))
     histogram: "List[ReportByHistogramBucket]" = dc_field(
         metadata=dc_config(field_name="histogram")
     )
@@ -33906,8 +33992,14 @@ class TopBroadcast(DataClassJsonMixin):
     peak_concurrent_viewers: int = dc_field(
         metadata=dc_config(field_name="peak_concurrent_viewers")
     )
+    # Share of the broadcast's scored connections under 70. Deprecated: Use unstable_pct, the same value.
+    # Deprecated
     poor_pct: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="poor_pct")
+    )
+    # Share of the broadcast's scored connections under 70 (below grade B).
+    unstable_pct: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="unstable_pct")
     )
 
 
@@ -34557,6 +34649,47 @@ class UnreadCountsThread(DataClassJsonMixin):
     )
     # The number of unread replies inside the thread.
     unread_count: int = dc_field(metadata=dc_config(field_name="unread_count"))
+
+
+@dataclass
+class UnstableByCause(DataClassJsonMixin):
+    delivery: int = dc_field(metadata=dc_config(field_name="delivery"))
+    edge: int = dc_field(metadata=dc_config(field_name="edge"))
+    isolated_local: int = dc_field(metadata=dc_config(field_name="isolated_local"))
+    source: int = dc_field(metadata=dc_config(field_name="source"))
+    unattributed: int = dc_field(metadata=dc_config(field_name="unattributed"))
+
+
+@dataclass
+class UnstableSupporting(DataClassJsonMixin):
+    delivery_incident_windows: "List[Incident]" = dc_field(
+        metadata=dc_config(field_name="delivery_incident_windows")
+    )
+    edge_outlier_zones: List[str] = dc_field(
+        metadata=dc_config(field_name="edge_outlier_zones")
+    )
+    source_drop_windows: "List[TimeWindow]" = dc_field(
+        metadata=dc_config(field_name="source_drop_windows")
+    )
+    source_incident_windows: "List[Incident]" = dc_field(
+        metadata=dc_config(field_name="source_incident_windows")
+    )
+
+
+@dataclass
+class UnstableTail(DataClassJsonMixin):
+    note: str = dc_field(metadata=dc_config(field_name="note"))
+    stable_viewers: int = dc_field(metadata=dc_config(field_name="stable_viewers"))
+    unstable_total: int = dc_field(metadata=dc_config(field_name="unstable_total"))
+    supporting: "UnstableSupporting" = dc_field(
+        metadata=dc_config(field_name="supporting")
+    )
+    unstable_by_cause: "UnstableByCause" = dc_field(
+        metadata=dc_config(field_name="unstable_by_cause")
+    )
+    stable_pct: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="stable_pct")
+    )
 
 
 @dataclass
