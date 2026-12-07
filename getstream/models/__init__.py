@@ -2484,6 +2484,8 @@ class AppResponseFields(DataClassJsonMixin):
     moderation_enabled: bool = dc_field(
         metadata=dc_config(field_name="moderation_enabled")
     )
+    # The app's stored keyframe video moderation setting. Deprecated: no longer affects video moderation; keyframe runs wherever the shard has a keyframe worker, AWS Rekognition elsewhere
+    # Deprecated
     moderation_keyframe_video_enabled: bool = dc_field(
         metadata=dc_config(field_name="moderation_keyframe_video_enabled")
     )
