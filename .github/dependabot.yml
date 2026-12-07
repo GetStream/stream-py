@@ -33,5 +33,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 0
     commit-message:
-      prefix: chore
+      # The wheels are built with the versions in Cargo.lock, so a bump reaches customers only with
+      # a getstream-rtc release and has to cut a patch release: chore would not.
+      prefix: fix
       include: scope
