@@ -33981,6 +33981,8 @@ class TrackStatsResponse(DataClassJsonMixin):
 class TranscribeMessageResponse(DataClassJsonMixin):
     # Duration of the request in milliseconds
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # Represents any chat message
+    message: "MessageResponse" = dc_field(metadata=dc_config(field_name="message"))
 
 
 @dataclass
