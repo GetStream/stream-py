@@ -545,10 +545,6 @@ def test_get_rate_limits_specific_endpoints(client: Stream):
 
 def test_event_hooks_sqs_sns(client: Stream):
     """Test setting SQS, SNS, and pending_message event hooks."""
-    # Save original hooks to restore later
-    original = client.get_app()
-    original_hooks = original.data.app.event_hooks
-
     try:
         # SQS event hook
         client.update_app(
@@ -610,8 +606,8 @@ def test_event_hooks_sqs_sns(client: Stream):
         verify = client.get_app()
         assert verify.data.app is not None
     finally:
-        # Restore original hooks
-        client.update_app(event_hooks=original_hooks or [])
+        # Clear rather than restore: get_app omits SQS/SNS secrets, so re-sending a keys-auth hook another leg left behind fails with a 400.
+        client.update_app(event_hooks=[])
 
 
 def test_upload_and_delete_file(client: Stream, random_user, tmp_path):
