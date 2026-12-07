@@ -3787,6 +3787,10 @@ class BanRequest(DataClassJsonMixin):
     delete_reactions: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="delete_reactions")
     )
+    # Feed where the ban applies, in group:id format. Cannot be combined with channel scope, shadow, IP bans or message/reaction deletion.
+    feed_fid: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="feed_fid")
+    )
     # Whether to ban the user's IP address
     ip_ban: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="ip_ban")
@@ -4435,6 +4439,12 @@ class BroadcastDailyRollup(DataClassJsonMixin):
     poor_viewers_by_cause: "PoorByCause" = dc_field(
         metadata=dc_config(field_name="poor_viewers_by_cause")
     )
+    broadcasts_with_screenshare: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="broadcasts_with_screenshare")
+    )
+    received_resolution: "Optional[RollupReceivedResolution]" = dc_field(
+        default=None, metadata=dc_config(field_name="received_resolution")
+    )
 
 
 @dataclass
@@ -4449,6 +4459,9 @@ class BroadcastDigest(DataClassJsonMixin):
     segments: "Segments" = dc_field(metadata=dc_config(field_name="segments"))
     source: "SourceHealth" = dc_field(metadata=dc_config(field_name="source"))
     viewers: "ViewerBehavior" = dc_field(metadata=dc_config(field_name="viewers"))
+    received_resolution: "Optional[ReceivedResolution]" = dc_field(
+        default=None, metadata=dc_config(field_name="received_resolution")
+    )
 
 
 @dataclass
@@ -6455,7 +6468,7 @@ class CallStatsReportReadyEvent(DataClassJsonMixin):
     counts: "CallStatsParticipantCounts" = dc_field(
         metadata=dc_config(field_name="counts")
     )
-    # The type of event, "call.report_ready" in this case
+    # The type of event, "call.stats_report_ready" in this case
     type: str = dc_field(
         default="call.stats_report_ready", metadata=dc_config(field_name="type")
     )
@@ -14348,6 +14361,47 @@ class FeatureActivationMode:
 
 
 @dataclass
+class FeedBanResponse(DataClassJsonMixin):
+    # Time the ban was first created
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Feed where the ban applies, in group:id format
+    feed_fid: str = dc_field(metadata=dc_config(field_name="feed_fid"))
+    # Explanation for the ban
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+    # ID of the banned user
+    target_user_id: str = dc_field(metadata=dc_config(field_name="target_user_id"))
+    # ID of the moderator who issued the ban, when available
+    created_by_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="created_by_id")
+    )
+    # Ban expiry time. Absent for permanent bans.
+    expires: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="expires",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+    # User response object
+    created_by: "Optional[UserResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="created_by")
+    )
+    # User response object
+    user: "Optional[UserResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="user")
+    )
+
+
+@dataclass
 class FeedCreatedEvent(DataClassJsonMixin):
     # Date/time of creation
     created_at: datetime = dc_field(
@@ -14914,6 +14968,7 @@ class FeedOwnCapability:
     ADD_ACTIVITY_REACTION: Final[FeedOwnCapabilityType] = "add-activity-reaction"
     ADD_COMMENT: Final[FeedOwnCapabilityType] = "add-comment"
     ADD_COMMENT_REACTION: Final[FeedOwnCapabilityType] = "add-comment-reaction"
+    BAN_FEED_MEMBER: Final[FeedOwnCapabilityType] = "ban-feed-member"
     CREATE_FEED: Final[FeedOwnCapabilityType] = "create-feed"
     DELETE_ANY_ACTIVITY: Final[FeedOwnCapabilityType] = "delete-any-activity"
     DELETE_ANY_COMMENT: Final[FeedOwnCapabilityType] = "delete-any-comment"
@@ -25272,6 +25327,16 @@ class PublishedTrackMetrics(DataClassJsonMixin):
 
 
 @dataclass
+class PublishedTracks(DataClassJsonMixin):
+    audio: bool = dc_field(metadata=dc_config(field_name="audio"))
+    screenshare: bool = dc_field(metadata=dc_config(field_name="screenshare"))
+    screenshare_audio: bool = dc_field(
+        metadata=dc_config(field_name="screenshare_audio")
+    )
+    video: bool = dc_field(metadata=dc_config(field_name="video"))
+
+
+@dataclass
 class PublisherAllMetrics(DataClassJsonMixin):
     audio: "Optional[PublisherAudioMetrics]" = dc_field(
         default=None, metadata=dc_config(field_name="audio")
@@ -25318,6 +25383,9 @@ class PublisherSession(DataClassJsonMixin):
     tool: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="tool"))
     encoding: "Optional[EncodingProfile]" = dc_field(
         default=None, metadata=dc_config(field_name="encoding")
+    )
+    published_tracks: "Optional[PublishedTracks]" = dc_field(
+        default=None, metadata=dc_config(field_name="published_tracks")
     )
 
 
@@ -26881,6 +26949,37 @@ class QueryDraftsResponse(DataClassJsonMixin):
     # Drafts
     drafts: "List[DraftResponse]" = dc_field(metadata=dc_config(field_name="drafts"))
     next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
+
+
+@dataclass
+class QueryFeedBansRequest(DataClassJsonMixin):
+    # Include expired bans in addition to active bans. Defaults to false.
+    include_expired: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_expired")
+    )
+    # Page size. Defaults to 25; maximum 100.
+    limit: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="limit")
+    )
+    # Cursor for the next page
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    # Cursor for the previous page
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
+    # Optionally restrict results to this exact user ID
+    target_user_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="target_user_id")
+    )
+
+
+@dataclass
+class QueryFeedBansResponse(DataClassJsonMixin):
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # Feed bans matching the query
+    bans: "List[FeedBanResponse]" = dc_field(metadata=dc_config(field_name="bans"))
+    # Cursor for the next page
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    # Cursor for the previous page
     prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
 
 
@@ -28902,6 +29001,38 @@ class ReadStateResponse(DataClassJsonMixin):
 
 
 @dataclass
+class ReceivedResolution(DataClassJsonMixin):
+    note: str = dc_field(metadata=dc_config(field_name="note"))
+    coverage: "ReceivedResolutionCoverage" = dc_field(
+        metadata=dc_config(field_name="coverage")
+    )
+    publisher_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="publisher_seconds_by_tier")
+    )
+    viewer_bytes_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_bytes_by_tier")
+    )
+    viewer_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_seconds_by_tier")
+    )
+    viewers_by_max_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewers_by_max_tier")
+    )
+
+
+@dataclass
+class ReceivedResolutionCoverage(DataClassJsonMixin):
+    sfus: int = dc_field(metadata=dc_config(field_name="sfus"))
+    usage_reports_found: bool = dc_field(
+        metadata=dc_config(field_name="usage_reports_found")
+    )
+    user_sessions: int = dc_field(metadata=dc_config(field_name="user_sessions"))
+    absent_reason: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="absent_reason")
+    )
+
+
+@dataclass
 class RecordSettings(DataClassJsonMixin):
     mode: str = dc_field(metadata=dc_config(field_name="mode"))
     audio_only: Optional[bool] = dc_field(
@@ -30041,6 +30172,18 @@ class Role(DataClassJsonMixin):
     )
     # List of scopes where this role is currently present. `.app` means that role is present in app-level grants
     scopes: List[str] = dc_field(metadata=dc_config(field_name="scopes"))
+
+
+@dataclass
+class RollupReceivedResolution(DataClassJsonMixin):
+    broadcasts_total: int = dc_field(metadata=dc_config(field_name="broadcasts_total"))
+    broadcasts_with_usage: int = dc_field(
+        metadata=dc_config(field_name="broadcasts_with_usage")
+    )
+    note: str = dc_field(metadata=dc_config(field_name="note"))
+    viewer_seconds_by_tier: "Optional[Dict[str, int]]" = dc_field(
+        default=None, metadata=dc_config(field_name="viewer_seconds_by_tier")
+    )
 
 
 @dataclass
@@ -32509,6 +32652,9 @@ class SourceHealth(DataClassJsonMixin):
     publisher_sessions: "List[PublisherSession]" = dc_field(
         metadata=dc_config(field_name="publisher_sessions")
     )
+    screenshare_used: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="screenshare_used")
+    )
 
 
 @dataclass
@@ -33835,6 +33981,8 @@ class TrackStatsResponse(DataClassJsonMixin):
 class TranscribeMessageResponse(DataClassJsonMixin):
     # Duration of the request in milliseconds
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # Represents any chat message
+    message: "MessageResponse" = dc_field(metadata=dc_config(field_name="message"))
 
 
 @dataclass

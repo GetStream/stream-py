@@ -168,6 +168,26 @@ class Feed:
         self._sync_from_response(response.data)
         return response
 
+    def query_feed_bans(
+        self,
+        include_expired: Optional[bool] = None,
+        limit: Optional[int] = None,
+        next: Optional[str] = None,
+        prev: Optional[str] = None,
+        target_user_id: Optional[str] = None,
+    ) -> StreamResponse[QueryFeedBansResponse]:
+        response = self.client.query_feed_bans(
+            feed_group_id=self.feed_group,
+            feed_id=self.id,
+            include_expired=include_expired,
+            limit=limit,
+            next=next,
+            prev=prev,
+            target_user_id=target_user_id,
+        )
+        self._sync_from_response(response.data)
+        return response
+
     def change_feed_visibility(
         self, visibility: str, pending_follows_action: Optional[str] = None
     ) -> StreamResponse[ChangeFeedVisibilityResponse]:

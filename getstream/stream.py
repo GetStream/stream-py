@@ -60,9 +60,10 @@ class Settings(BaseSettings):
     )
 
 
-def _load_settings() -> Settings:
+def _load_settings(api_key: Optional[str] = None) -> Settings:
     try:
-        return Settings()
+        # A passed api_key satisfies the required field, so a missing STREAM_API_KEY does not fail the other fallbacks.
+        return Settings(**({"api_key": api_key} if api_key else {}))
     except ValidationError as e:
         # The ValidationError carries every STREAM_* value as input, the API secret included.
         fields = ", ".join(
@@ -153,7 +154,7 @@ class BaseStream:
             or base_url is None
             or (api_secret is None and token is None)
         ):
-            s = _load_settings()
+            s = _load_settings(api_key)
             api_key = api_key or s.api_key
             base_url = base_url or (s.base_url or BASE_URL)
             if token is None and api_secret is None:

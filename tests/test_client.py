@@ -40,6 +40,15 @@ def test_incorrect_client_throws_exception(monkeypatch):
         Stream(api_key="xxx", api_secret="xxx", base_url="ftp://example.com")
 
 
+def test_base_url_none_falls_back_without_env_api_key(monkeypatch):
+    monkeypatch.delenv("STREAM_API_KEY", raising=False)
+    monkeypatch.delenv("STREAM_BASE_URL", raising=False)
+
+    client = Stream(api_key="xxx", api_secret="xxx", base_url=None)
+
+    assert client.base_url.rstrip("/") == "https://chat.stream-io-api.com"
+
+
 @pytest.mark.integration
 def test_client_does_not_raise_exception_without_tracer(client: Stream, monkeypatch):
     # Monkey patch _get_tracer to always return None
