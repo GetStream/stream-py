@@ -19,10 +19,10 @@ permissions:
 jobs:
   ruff:
     name: 🧪 Ruff
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
@@ -34,10 +34,10 @@ jobs:
 
   typecheck:
     name: 🧪 Type Check (ty)
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
@@ -50,7 +50,7 @@ jobs:
 
   rust:
     name: 🦀 Rust
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
       # The same interpreter for clippy and the tests, so the PyO3 build is reused.
@@ -61,7 +61,7 @@ jobs:
         working-directory: getstream-rtc
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install the native build dependencies
@@ -87,7 +87,7 @@ jobs:
   # Video paths and manual test paths are defined in the Makefile.
   test-non-video:
     name: 🧪 Non-video tests (${{ matrix.python-version }})
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -95,7 +95,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
@@ -110,7 +110,7 @@ jobs:
   # Uses STREAM_* credentials which have video enabled.
   test-video:
     name: 🧪 Video tests (${{ matrix.python-version }})
-    runs-on: { group: github-public-amd64 }
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +118,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
