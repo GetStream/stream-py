@@ -141,7 +141,9 @@ def test_delete_user(client: Stream):
     """Delete a user."""
     user_id = str(uuid.uuid4())
     client.update_users(users={user_id: UserRequest(id=user_id, name=user_id)})
-    response = client.delete_users(user_ids=[user_id])
+    response = client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
     assert response.data.task_id is not None
 
 

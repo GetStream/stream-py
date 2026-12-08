@@ -122,31 +122,39 @@ class TestConnectionManager:
         call_cid = f"default:{call_id}"
 
         await client.upsert_users(UserRequest(id=user_id))
+        try:
+            server_call = client.video.call("default", call_id)
+            await server_call.get_or_create(
+                data=CallRequest(created_by_id="test-admin")
+            )
 
-        server_call = client.video.call("default", call_id)
-        await server_call.get_or_create(data=CallRequest(created_by_id="test-admin"))
+            user_token = client.create_call_token(user_id, call_cids=[call_cid])
 
-        user_token = client.create_call_token(user_id, call_cids=[call_cid])
+            async with AsyncStream(
+                api_key=client.api_key,
+                token=user_token,
+                base_url=client.base_url,
+                timeout=10.0,
+            ) as token_client:
+                assert token_client.has_api_secret is False
 
-        async with AsyncStream(
-            api_key=client.api_key,
-            token=user_token,
-            base_url=client.base_url,
-            timeout=10.0,
-        ) as token_client:
-            assert token_client.has_api_secret is False
+                token_call = token_client.video.call("default", call_id)
 
-            token_call = token_client.video.call("default", call_id)
-
-            async with await rtc.join(token_call, user_id) as connection:
-                assert connection.connection_state == CallingState.JOINED
-                await asyncio.sleep(2)
-                await asyncio.wait_for(connection.leave(), timeout=10.0)
-                assert connection.connection_state == CallingState.LEFT
-
-        await client.delete_users(
-            user_ids=[user_id], user="hard", conversations="hard", messages="hard"
-        )
+                async with await rtc.join(token_call, user_id) as connection:
+                    assert connection.connection_state == CallingState.JOINED
+                    await asyncio.sleep(2)
+                    await asyncio.wait_for(connection.leave(), timeout=10.0)
+                    assert connection.connection_state == CallingState.LEFT
+        finally:
+            try:
+                await client.delete_users(
+                    user_ids=[user_id],
+                    user="hard",
+                    conversations="hard",
+                    messages="hard",
+                )
+            except Exception:
+                pass
 
 
 @pytest.mark.integration

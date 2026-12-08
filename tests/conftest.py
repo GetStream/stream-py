@@ -34,6 +34,20 @@ __all__ = [
 
 
 @pytest.fixture
+def created_user_ids(client: Stream) -> Iterator[list]:
+    """Hard-deletes the user ids a test appends, after the test passes or fails."""
+    ids: list = []
+    yield ids
+    if ids:
+        try:
+            client.delete_users(
+                user_ids=ids, user="hard", conversations="hard", messages="hard"
+            )
+        except Exception:
+            pass
+
+
+@pytest.fixture
 def random_user(client: Stream):
     user_id = str(uuid.uuid4())
     response = client.update_users(
