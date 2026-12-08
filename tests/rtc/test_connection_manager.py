@@ -144,6 +144,10 @@ class TestConnectionManager:
                 await asyncio.wait_for(connection.leave(), timeout=10.0)
                 assert connection.connection_state == CallingState.LEFT
 
+        await client.delete_users(
+            user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+        )
+
 
 @pytest.mark.integration
 class TestConnectionManagerEvents:

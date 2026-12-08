@@ -106,6 +106,9 @@ def test_teams(client: Stream):
     )
 
     assert len(response.data.calls) > 0
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
 
 
 @pytest.mark.skip_in_ci

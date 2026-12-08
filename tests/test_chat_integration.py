@@ -21,6 +21,9 @@ def test_upsert_users(client: Stream):
     )
 
     client.update_users(users=users)
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
 
 
 @pytest.mark.integration
@@ -51,6 +54,9 @@ def test_update_users_partial(client: Stream):
     assert not response.data.users[user_id].name
     assert response.data.users[user_id].role == "admin"
     assert response.data.users[user_id].custom["color"] == "blue"
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
 
 
 @pytest.mark.integration
@@ -68,6 +74,9 @@ def test_deactivate_and_reactivate_users(client: Stream):
 
     response = client.reactivate_users(user_ids=[user_id])
     assert response.data.task_id is not None
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
 
 
 @pytest.mark.integration
@@ -79,7 +88,9 @@ def test_delete_user(client: Stream):
         )
     }
     client.update_users(users=users)
-    client.delete_users(user_ids=[user_id])
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
     response = client.query_users(
         payload=QueryUsersPayload(filter_conditions={}, limit=10)
     )

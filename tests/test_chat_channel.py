@@ -356,6 +356,12 @@ class TestChannelMembers:
 
         try:
             client.chat.delete_channels(cids=[f"team:{channel_id}"], hard_delete=True)
+            client.delete_users(
+                user_ids=[non_member],
+                user="hard",
+                conversations="hard",
+                messages="hard",
+            )
         except StreamAPIException:
             pass
 
