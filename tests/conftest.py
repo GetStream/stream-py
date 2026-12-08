@@ -71,7 +71,7 @@ def random_users(client: Stream):
 def server_user(client: Stream):
     user_id = str(uuid.uuid4())
     response = client.update_users(
-        users={user_id: UserRequest(id=user_id, name="server-admin")}
+        users={user_id: UserRequest(id=user_id, name=f"server-admin {user_id}")}
     )
     assert user_id in response.data.users
     yield response.data.users[user_id]
