@@ -2223,13 +2223,20 @@ class ChatRestClient(AsyncBaseClient):
     @telemetry.operation_name("getstream.api.chat.search_all")
     async def search_all(
         self,
+        channels_match_member_names: Optional[bool] = None,
         limit: Optional[int] = None,
+        messages_include_members: Optional[bool] = None,
         query: Optional[str] = None,
         entities: Optional[List[str]] = None,
         next: Optional[Dict[str, str]] = None,
     ) -> StreamResponse[SearchAllResponse]:
         json = SearchAllRequest(
-            limit=limit, query=query, entities=entities, next=next
+            channels_match_member_names=channels_match_member_names,
+            limit=limit,
+            messages_include_members=messages_include_members,
+            query=query,
+            entities=entities,
+            next=next,
         ).to_dict()
         return await self.post("/api/v2/chat/search/all", SearchAllResponse, json=json)
 
