@@ -100,9 +100,7 @@ def test_query_users_with_filters(client: Stream):
     users = {}
     for name, age in [("alice", 30), ("bob", 25), ("carol", 35)]:
         uid = f"{name}-{uuid.uuid4().hex[:8]}"
-        users[uid] = UserRequest(
-            id=uid, name=name, custom={"age": age, "group": "test"}
-        )
+        users[uid] = UserRequest(id=uid, name=uid, custom={"age": age, "group": "test"})
     client.update_users(users=users)
     user_ids = list(users.keys())
 
@@ -215,7 +213,9 @@ def test_create_guest(client: Stream):
     """Create a guest user."""
     user_id = str(uuid.uuid4())
     try:
-        response = client.create_guest(user=UserRequest(id=user_id, name="Guest"))
+        response = client.create_guest(
+            user=UserRequest(id=user_id, name=f"Guest {user_id}")
+        )
         assert response.data.access_token is not None
     except Exception:
         # Guest user creation may not be enabled on every test app
@@ -347,7 +347,7 @@ def test_update_privacy_settings(client: Stream):
     """Update user privacy settings."""
     user_id = f"privacy-{uuid.uuid4().hex[:8]}"
     response = client.update_users(
-        users={user_id: UserRequest(id=user_id, name="Privacy User")}
+        users={user_id: UserRequest(id=user_id, name=f"Privacy User {user_id}")}
     )
     assert response.data.users[user_id].privacy_settings is None
 
@@ -397,7 +397,7 @@ def test_partial_update_privacy_settings(client: Stream):
     """Partial update user privacy settings."""
     user_id = f"privacy-partial-{uuid.uuid4().hex[:8]}"
     client.update_users(
-        users={user_id: UserRequest(id=user_id, name="Privacy Partial User")}
+        users={user_id: UserRequest(id=user_id, name=f"Privacy Partial User {user_id}")}
     )
 
     # partial update: set typing_indicators enabled
@@ -454,7 +454,7 @@ def test_user_custom_data(client: Stream):
         users={
             user_id: UserRequest(
                 id=user_id,
-                name="Custom User",
+                name=f"Custom User {user_id}",
                 custom={
                     "favorite_color": "blue",
                     "age": 30,

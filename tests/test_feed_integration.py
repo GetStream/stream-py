@@ -84,10 +84,12 @@ class TestFeedIntegration:
         # snippet-start: CreateUsers
         users = {
             self.test_user_id: UserRequest(
-                id=self.test_user_id, name="Test User 1", role="user"
+                id=self.test_user_id, name=f"Test User {self.test_user_id}", role="user"
             ),
             self.test_user_id_2: UserRequest(
-                id=self.test_user_id_2, name="Test User 2", role="user"
+                id=self.test_user_id_2,
+                name=f"Test User {self.test_user_id_2}",
+                role="user",
             ),
         }
         response = self.client.update_users(users=users)
@@ -127,6 +129,16 @@ class TestFeedIntegration:
                     self.client.feeds.delete_comment(comment_id, hard_delete=True)
                 except Exception as e:
                     print(f"Warning: Failed to cleanup comment {comment_id}: {e}")
+
+        try:
+            self.client.delete_users(
+                user_ids=[self.test_user_id, self.test_user_id_2],
+                user="hard",
+                conversations="hard",
+                messages="hard",
+            )
+        except Exception as e:
+            print(f"Warning: Failed to cleanup users: {e}")
 
         print("✅ Cleanup completed")
 

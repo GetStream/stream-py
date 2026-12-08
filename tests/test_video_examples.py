@@ -38,10 +38,16 @@ def test_create_user(client: Stream):
 
     client.upsert_users(
         UserRequest(
-            id="tommaso-id", name="tommaso", role="admin", custom={"country": "NL"}
+            id="tommaso-id",
+            name=f"tommaso-{uuid.uuid4().hex[:8]}",
+            role="admin",
+            custom={"country": "NL"},
         ),
         UserRequest(
-            id="thierry-id", name="thierry", role="admin", custom={"country": "US"}
+            id="thierry-id",
+            name=f"thierry-{uuid.uuid4().hex[:8]}",
+            role="admin",
+            custom={"country": "US"},
         ),
     )
 
@@ -505,10 +511,16 @@ async def test_async_create_user(async_client: AsyncStream):
 
     await async_client.upsert_users(
         UserRequest(
-            id="tommaso-id", name="tommaso", role="admin", custom={"country": "NL"}
+            id="tommaso-id",
+            name=f"tommaso-{uuid.uuid4().hex[:8]}",
+            role="admin",
+            custom={"country": "NL"},
         ),
         UserRequest(
-            id="thierry-id", name="thierry", role="admin", custom={"country": "US"}
+            id="thierry-id",
+            name=f"thierry-{uuid.uuid4().hex[:8]}",
+            role="admin",
+            custom={"country": "US"},
         ),
     )
 
