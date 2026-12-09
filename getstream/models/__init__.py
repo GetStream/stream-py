@@ -6402,6 +6402,9 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     cq_stable_pct: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="cq_stable_pct")
     )
+    failed_join_attempts: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="failed_join_attempts")
+    )
     max_freezes_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="max_freezes_duration_ms")
     )
@@ -6410,6 +6413,9 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     )
     total_participant_duration: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="total_participant_duration")
+    )
+    users_failed_to_join: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="users_failed_to_join")
     )
     cq_affected_by: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="cq_affected_by")
@@ -11761,6 +11767,10 @@ class CreateDeviceRequest(DataClassJsonMixin):
     hardware_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="hardware_id")
     )
+    # What 'id' holds for a firebase device: 'token' (an FCM registration token, the default) or 'fid' (a Firebase Installation ID). Only firebase push providers accept 'fid'. When omitted on re-registration, the stored value is kept.
+    id_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="id_type")
+    )
     # Push provider name
     push_provider_name: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="push_provider_name")
@@ -12701,6 +12711,7 @@ class DeleteActivitiesRequest(DataClassJsonMixin):
     hard_delete: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="hard_delete")
     )
+    # Server-side only. The user the delete is made for (user.id works too; if both are set they must match). A soft delete records this user as the deleter, so they can restore the activities client-side; without it, no client can restore a server-side delete.
     user_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="user_id")
     )
@@ -13404,6 +13415,10 @@ class DeviceResponse(DataClassJsonMixin):
     # Stable physical device identifier used to deduplicate pushes across push providers
     hardware_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="hardware_id")
+    )
+    # What 'id' holds for a firebase device: 'token' (an FCM registration token) or 'fid' (a Firebase Installation ID). Omitted means 'token'.
+    id_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="id_type")
     )
     # Push provider name
     push_provider_name: Optional[str] = dc_field(

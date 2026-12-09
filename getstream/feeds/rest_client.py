@@ -503,11 +503,13 @@ class FeedsRestClient(BaseClient):
         id: str,
         hard_delete: Optional[bool] = None,
         delete_notification_activity: Optional[bool] = None,
+        user_id: Optional[str] = None,
     ) -> StreamResponse[DeleteActivityResponse]:
         query_params = build_query_param(
             **{
                 "hard_delete": hard_delete,
                 "delete_notification_activity": delete_notification_activity,
+                "user_id": user_id,
             }
         )
         path_params = {
@@ -1096,11 +1098,13 @@ class FeedsRestClient(BaseClient):
         id: str,
         hard_delete: Optional[bool] = None,
         delete_notification_activity: Optional[bool] = None,
+        user_id: Optional[str] = None,
     ) -> StreamResponse[DeleteCommentResponse]:
         query_params = build_query_param(
             **{
                 "hard_delete": hard_delete,
                 "delete_notification_activity": delete_notification_activity,
+                "user_id": user_id,
             }
         )
         path_params = {
