@@ -312,7 +312,9 @@ class TestChannelMembers:
         member_ids = [m.user_id for m in response.data.members]
         assert user_id in member_ids
 
-    def test_invites_accept_reject(self, client: Stream, random_users):
+    def test_invites_accept_reject(
+        self, client: Stream, random_users, created_user_ids
+    ):
         """Accept and reject channel invites, and verify non-invited user errors."""
         john = random_users[0].id
         ringo = random_users[1].id
@@ -348,6 +350,7 @@ class TestChannelMembers:
         import pytest
 
         non_member = "brian-" + str(uuid.uuid4())
+        created_user_ids.append(non_member)
         client.update_users(
             users={non_member: UserRequest(id=non_member, name=non_member)}
         )

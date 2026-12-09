@@ -70,9 +70,10 @@ def test_create_token_with_expiration(client: Stream):
     assert decoded["user_id"] == "tommaso"
 
 
-def test_teams(client: Stream):
+def test_teams(client: Stream, created_user_ids):
     call_id = str(uuid.uuid4())
     user_id = str(uuid.uuid4())
+    created_user_ids.append(user_id)
     response = client.upsert_users(UserRequest(id=user_id, teams=["red", "blue"]))
     assert response.data.users[user_id].teams == ["red", "blue"]
     call = client.video.call("default", call_id)

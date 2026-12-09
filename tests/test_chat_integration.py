@@ -13,9 +13,10 @@ import warnings
 
 
 @pytest.mark.integration
-def test_upsert_users(client: Stream):
+def test_upsert_users(client: Stream, created_user_ids):
     users = {}
     user_id = str(uuid.uuid4())
+    created_user_ids.append(user_id)
     users[user_id] = UserRequest(
         id=user_id, role="admin", custom={"premium": True}, name=user_id
     )
@@ -30,8 +31,9 @@ def test_query_users(client: Stream):
 
 
 @pytest.mark.integration
-def test_update_users_partial(client: Stream):
+def test_update_users_partial(client: Stream, created_user_ids):
     user_id = str(uuid.uuid4())
+    created_user_ids.append(user_id)
     users = {
         user_id: UserRequest(
             id=user_id, role="admin", custom={"premium": True}, name=user_id
@@ -54,8 +56,9 @@ def test_update_users_partial(client: Stream):
 
 
 @pytest.mark.integration
-def test_deactivate_and_reactivate_users(client: Stream):
+def test_deactivate_and_reactivate_users(client: Stream, created_user_ids):
     user_id = str(uuid.uuid4())
+    created_user_ids.append(user_id)
     users = {
         user_id: UserRequest(
             id=user_id, role="admin", custom={"premium": True}, name=user_id
@@ -79,7 +82,9 @@ def test_delete_user(client: Stream):
         )
     }
     client.update_users(users=users)
-    client.delete_users(user_ids=[user_id])
+    client.delete_users(
+        user_ids=[user_id], user="hard", conversations="hard", messages="hard"
+    )
     response = client.query_users(
         payload=QueryUsersPayload(filter_conditions={}, limit=10)
     )
