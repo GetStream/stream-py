@@ -45,10 +45,13 @@ def shared_call(request):
 
 @pytest.fixture
 def get_user(client: Stream):
+    created = []
+
     def inner(
         name: str = None, image: str = None, custom: Dict[str, object] = None
     ) -> FullUserResponse:
         id = str(uuid.uuid4())
+        created.append(id)
         return client.upsert_users(
             UserRequest(
                 id=id,
@@ -58,7 +61,14 @@ def get_user(client: Stream):
             ),
         ).data.users[id]
 
-    return inner
+    yield inner
+    if created:
+        try:
+            client.delete_users(
+                user_ids=created, user="hard", conversations="hard", messages="hard"
+            )
+        except Exception:
+            pass
 
 
 @pytest.fixture

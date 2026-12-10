@@ -7,11 +7,13 @@ Check out our:
 - ⭐ [Chat API](https://getstream.io/chat/)
 - 📱 [Video API](https://getstream.io/video/)
 - 🔔 [Activity Feeds](https://getstream.io/activity-feeds/)
+- 🛡️ [Moderation API](https://getstream.io/moderation/)
 
 ## Features
 
 - Video call creation and management
 - Chat session creation and management
+- Content moderation for any app, with or without Chat
 - Token generation for user authentication
 
 ## Installation
@@ -116,6 +118,26 @@ call.get_or_create(
     ),
 )
 ```
+
+### Moderate content
+
+Stream Moderation works on its own: it checks text, images, audio and video from any app, and does not need Stream Chat.
+
+```python
+from getstream.models import ModerationPayload
+
+response = client.moderation.check(
+    entity_type="comment",  # your own content type; the "stream:" prefix is reserved
+    entity_id="comment-123",
+    entity_creator_id="user-456",
+    moderation_payload=ModerationPayload(texts=["Selling a bike, pickup in the city"]),
+    config_key="my_policy",  # a moderation policy from the dashboard or upsert_config
+)
+
+print(response.data.recommended_action)  # "keep", "flag" or "remove"
+```
+
+Act on `recommended_action` in your app: publish on `keep`, publish and review on `flag`, don't publish on `remove`. Flagged and removed content also goes to the review queue. See [Getting started](https://getstream.io/moderation/docs/python/) and the [Check docs](https://getstream.io/moderation/docs/python/content-moderation/check/).
 
 ### Passing arguments
 

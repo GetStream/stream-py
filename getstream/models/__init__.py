@@ -6402,6 +6402,9 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     cq_stable_pct: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="cq_stable_pct")
     )
+    failed_join_attempts: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="failed_join_attempts")
+    )
     max_freezes_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="max_freezes_duration_ms")
     )
@@ -6410,6 +6413,9 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     )
     total_participant_duration: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="total_participant_duration")
+    )
+    users_failed_to_join: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="users_failed_to_join")
     )
     cq_affected_by: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="cq_affected_by")
@@ -11761,6 +11767,10 @@ class CreateDeviceRequest(DataClassJsonMixin):
     hardware_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="hardware_id")
     )
+    # What 'id' holds for a firebase device: 'token' (an FCM registration token, the default) or 'fid' (a Firebase Installation ID). Only firebase push providers accept 'fid'. When omitted on re-registration, the stored value is kept.
+    id_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="id_type")
+    )
     # Push provider name
     push_provider_name: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="push_provider_name")
@@ -12701,6 +12711,7 @@ class DeleteActivitiesRequest(DataClassJsonMixin):
     hard_delete: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="hard_delete")
     )
+    # Server-side only. The user the delete is made for (user.id works too; if both are set they must match). A soft delete records this user as the deleter, so they can restore the activities client-side; without it, no client can restore a server-side delete.
     user_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="user_id")
     )
@@ -13404,6 +13415,10 @@ class DeviceResponse(DataClassJsonMixin):
     # Stable physical device identifier used to deduplicate pushes across push providers
     hardware_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="hardware_id")
+    )
+    # What 'id' holds for a firebase device: 'token' (an FCM registration token) or 'fid' (a Firebase Installation ID). Omitted means 'token'.
+    id_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="id_type")
     )
     # Push provider name
     push_provider_name: Optional[str] = dc_field(
@@ -14138,6 +14153,9 @@ class EventHook(DataClassJsonMixin):
     )
     webhook_url: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="webhook_url")
+    )
+    channel_types: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="channel_types")
     )
     event_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="event_types")
@@ -17805,6 +17823,9 @@ class GetImportV2TaskResponse(DataClassJsonMixin):
     settings: "ImportV2TaskSettings" = dc_field(
         metadata=dc_config(field_name="settings")
     )
+    validation_errors: "Optional[List[ImportV2FileValidationErrors]]" = dc_field(
+        default=None, metadata=dc_config(field_name="validation_errors")
+    )
     result: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="result")
     )
@@ -18916,6 +18937,20 @@ class ImportTaskHistory(DataClassJsonMixin):
 
 
 @dataclass
+class ImportV2FileValidationErrors(DataClassJsonMixin):
+    # Path of the file in the import source
+    file: str = dc_field(metadata=dc_config(field_name="file"))
+    # Validation of the file stopped early, or its failures were too many to summarise in full, so the file may hold more failing rows than total
+    stopped_early: bool = dc_field(metadata=dc_config(field_name="stopped_early"))
+    # Number of failing rows recorded for the file
+    total: int = dc_field(metadata=dc_config(field_name="total"))
+    # One entry per distinct reason, in order of first failing line. At most 50 reasons are listed per import, so a file can have total > 0 and no entries
+    errors: "List[ImportV2ValidationError]" = dc_field(
+        metadata=dc_config(field_name="errors")
+    )
+
+
+@dataclass
 class ImportV2TaskItem(DataClassJsonMixin):
     app_pk: int = dc_field(metadata=dc_config(field_name="app_pk"))
     created_at: datetime = dc_field(
@@ -18939,6 +18974,9 @@ class ImportV2TaskItem(DataClassJsonMixin):
     )
     settings: "ImportV2TaskSettings" = dc_field(
         metadata=dc_config(field_name="settings")
+    )
+    validation_errors: "Optional[List[ImportV2FileValidationErrors]]" = dc_field(
+        default=None, metadata=dc_config(field_name="validation_errors")
     )
     result: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="result")
@@ -18975,6 +19013,20 @@ class ImportV2TaskSettingsS3(DataClassJsonMixin):
     dir: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="dir"))
     region: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="region")
+    )
+
+
+@dataclass
+class ImportV2ValidationError(DataClassJsonMixin):
+    # Number of failures with this reason, including those not listed in lines
+    count: int = dc_field(metadata=dc_config(field_name="count"))
+    # Why the rows failed
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+    # 1-based file lines that failed with this reason, at most 100. Empty when the whole file failed
+    lines: "List[int]" = dc_field(metadata=dc_config(field_name="lines"))
+    # Type of the failing rows, e.g. user or activity. Empty when the whole file failed
+    item_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="item_type")
     )
 
 
@@ -31697,9 +31749,17 @@ class SearchAllMessagesSection(DataClassJsonMixin):
 
 @dataclass
 class SearchAllRequest(DataClassJsonMixin):
+    # Also match the query as a prefix of a member's name, so a channel without a name, such as a one-to-one conversation, can be found by who is in it. Any member's name counts, the caller's included. Defaults to false
+    channels_match_member_names: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="channels_match_member_names")
+    )
     # Number of results per section, 1-30. Defaults to 10. Applies to every requested section; there is no per-section limit
     limit: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="limit")
+    )
+    # Include the first members of each result's channel, oldest first, the same members the channels section returns. Defaults to false, which returns each result's channel without members
+    messages_include_members: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="messages_include_members")
     )
     # Free-text search phrase, 1-80 characters after trimming whitespace. Required. Matched as a prefix of a user's name or username and of a channel's name, and as full-text against message text
     query: Optional[str] = dc_field(
