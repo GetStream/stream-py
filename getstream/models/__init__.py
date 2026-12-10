@@ -17823,6 +17823,9 @@ class GetImportV2TaskResponse(DataClassJsonMixin):
     settings: "ImportV2TaskSettings" = dc_field(
         metadata=dc_config(field_name="settings")
     )
+    validation_errors: "Optional[List[ImportV2FileValidationErrors]]" = dc_field(
+        default=None, metadata=dc_config(field_name="validation_errors")
+    )
     result: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="result")
     )
@@ -18934,6 +18937,20 @@ class ImportTaskHistory(DataClassJsonMixin):
 
 
 @dataclass
+class ImportV2FileValidationErrors(DataClassJsonMixin):
+    # Path of the file in the import source
+    file: str = dc_field(metadata=dc_config(field_name="file"))
+    # Validation of the file stopped early, or its failures were too many to summarise in full, so the file may hold more failing rows than total
+    stopped_early: bool = dc_field(metadata=dc_config(field_name="stopped_early"))
+    # Number of failing rows recorded for the file
+    total: int = dc_field(metadata=dc_config(field_name="total"))
+    # One entry per distinct reason, in order of first failing line. At most 50 reasons are listed per import, so a file can have total > 0 and no entries
+    errors: "List[ImportV2ValidationError]" = dc_field(
+        metadata=dc_config(field_name="errors")
+    )
+
+
+@dataclass
 class ImportV2TaskItem(DataClassJsonMixin):
     app_pk: int = dc_field(metadata=dc_config(field_name="app_pk"))
     created_at: datetime = dc_field(
@@ -18957,6 +18974,9 @@ class ImportV2TaskItem(DataClassJsonMixin):
     )
     settings: "ImportV2TaskSettings" = dc_field(
         metadata=dc_config(field_name="settings")
+    )
+    validation_errors: "Optional[List[ImportV2FileValidationErrors]]" = dc_field(
+        default=None, metadata=dc_config(field_name="validation_errors")
     )
     result: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="result")
@@ -18993,6 +19013,20 @@ class ImportV2TaskSettingsS3(DataClassJsonMixin):
     dir: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="dir"))
     region: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="region")
+    )
+
+
+@dataclass
+class ImportV2ValidationError(DataClassJsonMixin):
+    # Number of failures with this reason, including those not listed in lines
+    count: int = dc_field(metadata=dc_config(field_name="count"))
+    # Why the rows failed
+    reason: str = dc_field(metadata=dc_config(field_name="reason"))
+    # 1-based file lines that failed with this reason, at most 100. Empty when the whole file failed
+    lines: "List[int]" = dc_field(metadata=dc_config(field_name="lines"))
+    # Type of the failing rows, e.g. user or activity. Empty when the whole file failed
+    item_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="item_type")
     )
 
 
