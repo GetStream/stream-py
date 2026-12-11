@@ -340,9 +340,9 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "version=${tag#getstream-rtc-v}" >> "$GITHUB_OUTPUT"
 
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          enable-cache: false
+          python-version: "3.12"
 
       - name: Verify pip install
         env:
@@ -351,10 +351,10 @@ jobs:
         run: |
           # Outside the checkout, so that no project file or source directory is used.
           cd "$RUNNER_TEMP"
-          uv venv --quiet --python 3.12 verify
+          python -m venv verify
           # PyPI can take a few minutes to list a new release.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if uv pip install --quiet --no-cache --python verify "$REQUIREMENT"; then
+            if verify/bin/pip install --quiet --no-cache-dir "$REQUIREMENT"; then
               verify/bin/python -c "import $MODULE"
               exit
             fi
@@ -479,9 +479,9 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          enable-cache: false
+          python-version: "3.12"
 
       - name: Verify pip install
         env:
@@ -490,10 +490,10 @@ jobs:
         run: |
           # Outside the checkout, so that no project file or source directory is used.
           cd "$RUNNER_TEMP"
-          uv venv --quiet --python 3.12 verify
+          python -m venv verify
           # PyPI can take a few minutes to list a new release.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if uv pip install --quiet --no-cache --python verify "$REQUIREMENT"; then
+            if verify/bin/pip install --quiet --no-cache-dir "$REQUIREMENT"; then
               verify/bin/python -c "import $MODULE"
               exit
             fi
