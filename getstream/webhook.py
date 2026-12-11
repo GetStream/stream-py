@@ -177,6 +177,7 @@ from .models import (
     ReminderCreatedEvent,
     ReminderDeletedEvent,
     ReminderUpdatedEvent,
+    RetentionChannelsDeletedEvent,
     ReviewQueueItemNewEvent,
     ReviewQueueItemUpdatedEvent,
     ScheduledMessageFailedEvent,
@@ -379,6 +380,7 @@ EVENT_TYPE_REACTION_UPDATED = "reaction.updated"
 EVENT_TYPE_REMINDER_CREATED = "reminder.created"
 EVENT_TYPE_REMINDER_DELETED = "reminder.deleted"
 EVENT_TYPE_REMINDER_UPDATED = "reminder.updated"
+EVENT_TYPE_RETENTION_CHANNELS_DELETED = "retention.channels.deleted"
 EVENT_TYPE_REVIEW_QUEUE_ITEM_NEW = "review_queue_item.new"
 EVENT_TYPE_REVIEW_QUEUE_ITEM_UPDATED = "review_queue_item.updated"
 EVENT_TYPE_SCHEDULED_MESSAGE_FAILED = "scheduled_message.failed"
@@ -671,6 +673,7 @@ def _get_event_class(event_type: str):
         "reminder.created": ReminderCreatedEvent,
         "reminder.deleted": ReminderDeletedEvent,
         "reminder.updated": ReminderUpdatedEvent,
+        "retention.channels.deleted": RetentionChannelsDeletedEvent,
         "review_queue_item.new": ReviewQueueItemNewEvent,
         "review_queue_item.updated": ReviewQueueItemUpdatedEvent,
         "scheduled_message.failed": ScheduledMessageFailedEvent,

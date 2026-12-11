@@ -1146,6 +1146,12 @@ class TestParseWebhookEvent:
             event = parse_webhook_event({"type": "reminder.updated"})
         assert type(event).__name__ == "ReminderUpdatedEvent"
 
+    def test_parse_retention_channels_deleted(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "retention.channels.deleted"})
+        assert type(event).__name__ == "RetentionChannelsDeletedEvent"
+
     def test_parse_review_queue_item_new(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
