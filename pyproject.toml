@@ -1,6 +1,6 @@
 [project]
 name = "getstream"
-version = "8.3.0"
+version = "8.4.0"
 description = "Official Python server-side SDK for Stream: Chat, Video, Activity Feeds and Moderation APIs"
 keywords = [
     "stream",
