@@ -279,10 +279,17 @@ jobs:
         id: wheel
         uses: ./.github/actions/build-rtc-wheel
 
+      # A PEP 740 attestation per wheel, signed with this job's OIDC identity. uv publish
+      # uploads only the files it is given, so the attestations are passed with the wheels.
+      - name: Generate attestations
+        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+        with:
+          paths: ${{ steps.wheel.outputs.wheel-dir }}/*.whl
+
       - name: Publish to PyPI (Trusted Publishing)
         env:
           WHEEL_DIR: ${{ steps.wheel.outputs.wheel-dir }}
-        run: uv publish --check-url https://pypi.org/simple/ "$WHEEL_DIR"/*.whl
+        run: uv publish --check-url https://pypi.org/simple/ "$WHEEL_DIR"/*.whl "$WHEEL_DIR"/*.whl.publish.attestation
 
       - name: Verify pip install
         env:
@@ -374,6 +381,11 @@ jobs:
 
       - name: Build distributions
         run: uv build
+
+      # A PEP 740 attestation per file in dist/, signed with this job's OIDC identity.
+      # uv publish uploads them with the distributions.
+      - name: Generate attestations
+        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
 
       - name: Publish to PyPI (Trusted Publishing)
         run: uv publish
