@@ -8806,6 +8806,10 @@ class ChannelRewoundEvent(DataClassJsonMixin):
     )
     # The team ID
     team: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="team"))
+    # The channel's merged hidden created_at ranges after the rewind, every earlier rewind's included, sorted by `from`, at most 100. `to` is always hidden, `from` only when `from_inclusive` is true. Ranges only grow and events can arrive out of order, so union them with the ranges already held
+    hidden_ranges: "Optional[List[HiddenRangeResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="hidden_ranges")
+    )
     channel_custom: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="channel_custom")
     )
@@ -18353,6 +18357,12 @@ class GetRetentionPolicyResponse(DataClassJsonMixin):
     channel_type_rules: "Optional[List[ChannelTypeRuleResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="channel_type_rules")
     )
+    old_messages_channel_type_rules: "Optional[List[ChannelTypeRuleResponse]]" = (
+        dc_field(
+            default=None,
+            metadata=dc_config(field_name="old_messages_channel_type_rules"),
+        )
+    )
 
 
 @dataclass
@@ -18666,6 +18676,30 @@ class HarmConfig(DataClassJsonMixin):
     )
     harm_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="harm_types")
+    )
+
+
+@dataclass
+class HiddenRangeResponse(DataClassJsonMixin):
+    # Lower bound: the created_at of the message a rewind rewound to. Hidden only when `from_inclusive` is true
+    _from: datetime = dc_field(
+        metadata=dc_config(
+            field_name="from",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Whether a message created exactly at `from` is hidden too
+    from_inclusive: bool = dc_field(metadata=dc_config(field_name="from_inclusive"))
+    # Upper bound, always hidden: a message created after it is visible
+    to: datetime = dc_field(
+        metadata=dc_config(
+            field_name="to",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
     )
 
 
@@ -29222,6 +29256,14 @@ class RecordingType:
 
 
 @dataclass
+class RefreshGuestRequest(DataClassJsonMixin):
+    # Previous guest access token (may also be supplied in the Authorization header)
+    token: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="token")
+    )
+
+
+@dataclass
 class RejectAppealRequestPayload(DataClassJsonMixin):
     # Reason for rejecting the appeal
     decision_reason: str = dc_field(metadata=dc_config(field_name="decision_reason"))
@@ -29703,6 +29745,57 @@ class RestrictReplies:
 
 
 @dataclass
+class RetentionChannelsDeletedEvent(DataClassJsonMixin):
+    # Date/time of creation
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # The retention policy run that deleted the channels, e.g. inactive-channels or inactive-channels@type:messaging
+    policy: str = dc_field(metadata=dc_config(field_name="policy"))
+    # The channels the batch deleted
+    channels: "List[RetentionDeletedChannel]" = dc_field(
+        metadata=dc_config(field_name="channels")
+    )
+    custom: Dict[str, object] = dc_field(metadata=dc_config(field_name="custom"))
+    # The type of event: "retention.channels.deleted" in this case
+    type: str = dc_field(
+        default="retention.channels.deleted", metadata=dc_config(field_name="type")
+    )
+    # The channel type the run was limited to, set only for per-channel-type runs
+    channel_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="channel_type")
+    )
+    received_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="received_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+
+
+@dataclass
+class RetentionDeletedChannel(DataClassJsonMixin):
+    # The CID of the deleted channel
+    cid: str = dc_field(metadata=dc_config(field_name="cid"))
+    # The ID of the deleted channel
+    id: str = dc_field(metadata=dc_config(field_name="id"))
+    # The number of members the channel had
+    member_count: int = dc_field(metadata=dc_config(field_name="member_count"))
+    # The type of the deleted channel
+    type: str = dc_field(metadata=dc_config(field_name="type"))
+    # IDs of the channel's members, at most 100; member_count gives the full count
+    member_ids: List[str] = dc_field(metadata=dc_config(field_name="member_ids"))
+
+
+@dataclass
 class RetentionPolicy(DataClassJsonMixin):
     app_pk: int = dc_field(metadata=dc_config(field_name="app_pk"))
     enabled_at: datetime = dc_field(
@@ -29726,6 +29819,7 @@ class RetentionPolicyType:
         "inactive-channels-by-type"
     )
     OLD_MESSAGES: Final[RetentionPolicyTypeType] = "old-messages"
+    OLD_MESSAGES_BY_TYPE: Final[RetentionPolicyTypeType] = "old-messages-by-type"
 
 
 @dataclass

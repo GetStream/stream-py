@@ -517,6 +517,13 @@ class CommonRestClient(BaseClient):
         json = CreateGuestRequest(user=user).to_dict()
         return self.post("/api/v2/guest", CreateGuestResponse, json=json)
 
+    @telemetry.operation_name("getstream.api.common.refresh_guest")
+    def refresh_guest(
+        self, token: Optional[str] = None
+    ) -> StreamResponse[CreateGuestResponse]:
+        json = RefreshGuestRequest(token=token).to_dict()
+        return self.post("/api/v2/guest/refresh", CreateGuestResponse, json=json)
+
     @telemetry.operation_name("getstream.api.common.get_hook_events")
     def get_hook_events(
         self, product: Optional[List[str]] = None
