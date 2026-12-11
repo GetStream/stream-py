@@ -319,9 +319,16 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           NOTE: ${{ steps.regen.outputs.note }}
           PING: ${{ steps.regen.outputs.ping }}
+          GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "SLACK_WEBHOOK_URL is not set, so nothing is posted"; exit 0; fi
           mention=
-          if [ "$PING" = true ] || [ -z "$NOTE" ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
+          if [ -n "$NOTE" ]; then
+            if [ "$PING" = true ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
+          else
+            # A one-off GitHub error clears on the next run, so a failure mentions the group only when the previous run that succeeded or failed had failed too.
+            last=$(gh run list -R "$GITHUB_REPOSITORY" -w regen.yml -L 20 --json databaseId,conclusion --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].conclusion") || last=
+            if [ "$last" != success ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
+          fi
           jq -n --arg text "${mention}stream-py regen ${NOTE:-failed}. <$RUN|Details>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
