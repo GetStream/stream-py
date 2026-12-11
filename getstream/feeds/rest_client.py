@@ -2319,6 +2319,7 @@ class FeedsRestClient(BaseClient):
         self,
         source: str,
         target: str,
+        activity_copy_after: Optional[datetime] = None,
         activity_copy_limit: Optional[int] = None,
         copy_custom_to_notification: Optional[bool] = None,
         create_notification_activity: Optional[bool] = None,
@@ -2332,6 +2333,7 @@ class FeedsRestClient(BaseClient):
         json = FollowRequest(
             source=source,
             target=target,
+            activity_copy_after=activity_copy_after,
             activity_copy_limit=activity_copy_limit,
             copy_custom_to_notification=copy_custom_to_notification,
             create_notification_activity=create_notification_activity,
@@ -2424,6 +2426,7 @@ class FeedsRestClient(BaseClient):
         self,
         source: str,
         target: str,
+        activity_copy_after: Optional[datetime] = None,
         activity_copy_limit: Optional[int] = None,
         copy_custom_to_notification: Optional[bool] = None,
         create_notification_activity: Optional[bool] = None,
@@ -2437,6 +2440,7 @@ class FeedsRestClient(BaseClient):
         json = FollowRequest(
             source=source,
             target=target,
+            activity_copy_after=activity_copy_after,
             activity_copy_limit=activity_copy_limit,
             copy_custom_to_notification=copy_custom_to_notification,
             create_notification_activity=create_notification_activity,

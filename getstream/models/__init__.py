@@ -16528,6 +16528,16 @@ class FollowRequest(DataClassJsonMixin):
     source: str = dc_field(metadata=dc_config(field_name="source"))
     # Fully qualified ID of the target feed
     target: str = dc_field(metadata=dc_config(field_name="target"))
+    # Only activities created at or after this time are copied from the target feed when the follow is first materialized. An older activity that is later restored, re-tagged, given a new visibility or added to the target feed can still appear. Combined with activity_copy_limit, the later bound wins. Must be after 1970-01-01T00:00:00Z and not in the future. Applies to new follows only.
+    activity_copy_after: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="activity_copy_after",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
     # Maximum number of historical activities to copy from the target feed when the follow is first materialized. Not set = unlimited (default). 0 = copy nothing. Range: 0-1000.
     activity_copy_limit: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="activity_copy_limit")
