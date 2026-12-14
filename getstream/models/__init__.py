@@ -31865,7 +31865,7 @@ class SearchAllRequest(DataClassJsonMixin):
     messages_include_members: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="messages_include_members")
     )
-    # Free-text search phrase, 1-80 characters after trimming whitespace. Required. Matched as a prefix of a user's name or username and of a channel's name, and as full-text against message text
+    # Free-text search phrase, 1-80 characters after trimming whitespace. Required. Matched as a prefix of a user's name and of a channel's name, and as full-text against message text
     query: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="query")
     )
@@ -31906,7 +31906,7 @@ class SearchAllSectionError(DataClassJsonMixin):
 class SearchAllUsersSection(DataClassJsonMixin):
     # Opaque cursor for the next page of this section, present only when more results exist. Pass it back under next.users with the same query
     next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
-    # Users whose name or username starts with the query, in the same shape as the query users endpoint's results
+    # Users whose name starts with the query, in the same shape as the query users endpoint's results
     users: "Optional[List[FullUserResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="users")
     )
