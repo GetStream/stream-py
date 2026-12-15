@@ -1464,9 +1464,15 @@ class ChatRestClient(BaseClient):
         hard: Optional[bool] = None,
         deleted_by: Optional[str] = None,
         delete_for_me: Optional[bool] = None,
+        unless_read: Optional[bool] = None,
     ) -> StreamResponse[DeleteMessageResponse]:
         query_params = build_query_param(
-            **{"hard": hard, "deleted_by": deleted_by, "delete_for_me": delete_for_me}
+            **{
+                "hard": hard,
+                "deleted_by": deleted_by,
+                "delete_for_me": delete_for_me,
+                "unless_read": unless_read,
+            }
         )
         path_params = {
             "id": id,

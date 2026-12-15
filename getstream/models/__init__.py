@@ -18636,6 +18636,9 @@ class HLSSettings(DataClassJsonMixin):
     quality_tracks: List[str] = dc_field(
         metadata=dc_config(field_name="quality_tracks")
     )
+    follow_recording: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="follow_recording")
+    )
     layout: "Optional[LayoutSettings]" = dc_field(
         default=None, metadata=dc_config(field_name="layout")
     )
@@ -18655,6 +18658,10 @@ class HLSSettingsRequest(DataClassJsonMixin):
     enabled: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="enabled")
     )
+    # Whether HLS is the live version of the composite recording. When true, HLS renders with the recording's layout, starts and stops with the recording (a recording started in backstage starts HLS at go live), and cannot be started or stopped on its own. Requires auto_on false, broadcasting and HLS enabled, a video recording that is not disabled, and the highest quality track matching the recording quality
+    follow_recording: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="follow_recording")
+    )
     layout: "Optional[LayoutSettingsRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="layout")
     )
@@ -18664,6 +18671,8 @@ class HLSSettingsRequest(DataClassJsonMixin):
 class HLSSettingsResponse(DataClassJsonMixin):
     auto_on: bool = dc_field(metadata=dc_config(field_name="auto_on"))
     enabled: bool = dc_field(metadata=dc_config(field_name="enabled"))
+    # Whether HLS is the live version of the composite recording: it renders with the recording's layout and starts and stops with the recording
+    follow_recording: bool = dc_field(metadata=dc_config(field_name="follow_recording"))
     quality_tracks: List[str] = dc_field(
         metadata=dc_config(field_name="quality_tracks")
     )
