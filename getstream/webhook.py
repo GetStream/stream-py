@@ -158,6 +158,7 @@ from .models import (
     ModerationFlaggedEvent,
     ModerationImageAnalysisCompleteEvent,
     ModerationMarkReviewedEvent,
+    NoraInsightEvent,
     ModerationTextAnalysisCompleteEvent,
     ModerationCheckCompletedEvent,
     ModerationRulesTriggeredEvent,
@@ -361,6 +362,7 @@ EVENT_TYPE_MODERATION_CUSTOM_ACTION = "moderation.custom_action"
 EVENT_TYPE_MODERATION_FLAGGED = "moderation.flagged"
 EVENT_TYPE_MODERATION_IMAGE_ANALYSIS_COMPLETE = "moderation.image_analysis.complete"
 EVENT_TYPE_MODERATION_MARK_REVIEWED = "moderation.mark_reviewed"
+EVENT_TYPE_MODERATION_NORA_INSIGHT = "moderation.nora_insight"
 EVENT_TYPE_MODERATION_TEXT_ANALYSIS_COMPLETE = "moderation.text_analysis.complete"
 EVENT_TYPE_MODERATION_CHECK_COMPLETED = "moderation_check.completed"
 EVENT_TYPE_MODERATION_RULE_TRIGGERED = "moderation_rule.triggered"
@@ -654,6 +656,7 @@ def _get_event_class(event_type: str):
         "moderation.flagged": ModerationFlaggedEvent,
         "moderation.image_analysis.complete": ModerationImageAnalysisCompleteEvent,
         "moderation.mark_reviewed": ModerationMarkReviewedEvent,
+        "moderation.nora_insight": NoraInsightEvent,
         "moderation.text_analysis.complete": ModerationTextAnalysisCompleteEvent,
         "moderation_check.completed": ModerationCheckCompletedEvent,
         "moderation_rule.triggered": ModerationRulesTriggeredEvent,

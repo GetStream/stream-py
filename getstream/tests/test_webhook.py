@@ -1032,6 +1032,12 @@ class TestParseWebhookEvent:
             event = parse_webhook_event({"type": "moderation.mark_reviewed"})
         assert type(event).__name__ == "ModerationMarkReviewedEvent"
 
+    def test_parse_moderation_nora_insight(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "moderation.nora_insight"})
+        assert type(event).__name__ == "NoraInsightEvent"
+
     def test_parse_moderation_text_analysis_complete(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
