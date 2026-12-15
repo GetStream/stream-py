@@ -13,7 +13,7 @@ class RateLimitInfo:
 
 def extract_rate_limit(response: httpx.Response) -> Optional[RateLimitInfo]:
     def get_first_nonempty_value(header: str) -> Any:
-        return next(v.strip() for v in header.split(",") if v.strip())
+        return next((v.strip() for v in header.split(",") if v.strip()), "")
 
     limit, remaining, reset = (
         response.headers.get("x-ratelimit-limit"),
@@ -33,6 +33,7 @@ def extract_rate_limit(response: httpx.Response) -> Optional[RateLimitInfo]:
                 remaining=remaining_value,
                 reset=reset_value,
             )
-        except ValueError:
+        # fromtimestamp raises OverflowError or OSError for an out-of-range reset.
+        except (ValueError, OverflowError, OSError):
             return None
     return None
