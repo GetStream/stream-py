@@ -135,6 +135,26 @@ async def read_to_end(
     return [frame async for frame in frames]
 
 
+async def audio_published(
+    call: getstream_rtc.Call, events: getstream_rtc.EventStream, user_id: str
+) -> None:
+    """Waits until `call` sees the audio of `user_id`. The SFU sends no
+    TrackUnpublished for a mute that comes before it receives the track."""
+    if any(
+        p.user_id == user_id and getstream_rtc.TrackType.AUDIO in p.published_tracks
+        for p in call.participants()
+    ):
+        return
+    async for event in events:
+        if (
+            isinstance(event, getstream_rtc.TrackPublished)
+            and event.user_id == user_id
+            and event.track_type == getstream_rtc.TrackType.AUDIO
+        ):
+            return
+    pytest.fail("the event stream ended before TrackPublished")
+
+
 async def write_gray_video(track: getstream_rtc.LocalVideoTrack) -> None:
     frame = np.full(VIDEO_WIDTH * VIDEO_HEIGHT * 3 // 2, 128, dtype=np.uint8)
     for number in itertools.count():
@@ -322,6 +342,9 @@ class TestCallPublish:
         await joined_call.publish_audio(track)
         await joining_call.join(call_users[1].id)
         events = joining_call.sfu_events()
+        await asyncio.wait_for(
+            audio_published(joining_call, events, call_users[0].id), timeout=15
+        )
 
         await joined_call.stop_publish_audio(track)
         async for event in events:
@@ -330,6 +353,8 @@ class TestCallPublish:
                 and event.user_id == call_users[0].id
             ):
                 break
+        else:
+            pytest.fail("the event stream ended before TrackUnpublished")
         assert event.track_type == getstream_rtc.TrackType.AUDIO
         with pytest.raises(getstream_rtc.IllegalStateError):
             await track.write_pcm(tone, SAMPLE_RATE, 1)
@@ -344,6 +369,9 @@ class TestCallPublish:
     ) -> None:
         await joining_call.join(call_users[1].id)
         events = joining_call.sfu_events()
+        await asyncio.wait_for(
+            audio_published(joining_call, events, call_users[0].id), timeout=15
+        )
 
         await joined_call.mute_track(getstream_rtc.TrackType.AUDIO)
         async for event in events:
@@ -352,6 +380,8 @@ class TestCallPublish:
                 and event.user_id == call_users[0].id
             ):
                 break
+        else:
+            pytest.fail("the event stream ended before TrackUnpublished")
         if event.participant is None:
             # The two users joined different SFUs, and the joiner's SFU rebuilds the relayed mute without a cause or participant (video-sfu muteStateToSignalEvent).
             assert event.cause == models_pb2.TRACK_UNPUBLISH_REASON_UNSPECIFIED
