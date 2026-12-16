@@ -1,0 +1,117 @@
+name: SBOM
+
+# CycloneDX SBOMs of what a package depends on at run time, on its GitHub Release, so a
+# compromised dependency can be traced to the releases that carry it. release.yml calls
+# this after each release. Run it by hand to attach them to an existing release: a v* tag
+# is getstream, a getstream-rtc-v* tag is getstream-rtc.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag, e.g. v8.4.0 or getstream-rtc-v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Generating runs third-party tools, so it gets a read-only token.
+  generate:
+    name: 📋 Generate the SBOMs
+    runs-on: { group: github-public-amd64 }
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.14"
+          enable-cache: false
+
+      # Both read uv.lock, which resolves for every supported Python version and platform, so
+      # a package that resolves differently on some of them is listed once per version. The
+      # SBOM lists the locked versions, flat, every extra included, and says so.
+      # --exclude-newer fixes the versions of cyclonedx-bom's own dependencies.
+      # getstream-rtc gets a second SBOM: the Rust crates compiled into the extension, listed
+      # for every target, a superset of the wheels' platforms.
+      - name: Generate the SBOMs
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/sbom"
+          cyclonedx() {
+            uvx --exclude-newer 2026-12-02T00:00:00Z --from cyclonedx-bom==9.0.2 cyclonedx-py requirements \
+              --pyproject "$1" --mc-type library --spec-version 1.6 --output-format JSON \
+              --output-file "${RUNNER_TEMP}/raw.cdx.json" "${RUNNER_TEMP}/requirements.txt"
+            jq '.metadata.properties = (.metadata.properties // []) + [{
+                  name: "getstream:sbom:versions",
+                  value: "The versions locked in uv.lock, with the packages of every extra. The package metadata declares ranges, and packages that only an extra needs are listed as if they were always installed."
+                }]' "${RUNNER_TEMP}/raw.cdx.json" > "$2"
+          }
+          case "$TAG" in
+            getstream-rtc-v*)
+              version="${TAG#getstream-rtc-v}"
+              uv export --frozen --package getstream-rtc --no-dev --all-extras --no-emit-project \
+                --no-hashes --no-annotate --no-header > "${RUNNER_TEMP}/requirements.txt"
+              cyclonedx getstream-rtc/pyproject.toml "${RUNNER_TEMP}/sbom/getstream-rtc-${version}.cdx.json"
+              # Installed outside getstream-rtc, whose rust-toolchain.toml pins the toolchain for the extension.
+              (cd "$RUNNER_TEMP" && cargo install cargo-cyclonedx --version 0.5.10 --locked --root "${RUNNER_TEMP}/cargo")
+              "${RUNNER_TEMP}/cargo/bin/cargo-cyclonedx" cyclonedx --manifest-path getstream-rtc/Cargo.toml \
+                --format json --spec-version 1.6 --target all --no-build-deps \
+                --override-filename "getstream-rtc-${version}.crates.cdx"
+              mv "getstream-rtc/getstream-rtc-${version}.crates.cdx.json" "${RUNNER_TEMP}/sbom/"
+              ;;
+            v*)
+              # getstream-rtc is a workspace member, so uv exports it as a path; it is listed at its version instead.
+              {
+                uv export --frozen --package getstream --no-dev --all-extras --no-emit-project \
+                  --no-emit-package getstream-rtc --no-hashes --no-annotate --no-header
+                echo "getstream-rtc==$(uv version --frozen --package getstream-rtc --short)"
+              } > "${RUNNER_TEMP}/requirements.txt"
+              cyclonedx pyproject.toml "${RUNNER_TEMP}/sbom/getstream-${TAG#v}.cdx.json"
+              ;;
+            *)
+              echo "::error::${TAG} is neither a v* nor a getstream-rtc-v* tag."
+              exit 1
+              ;;
+          esac
+
+      # Named after the tag: release.yml calls this twice in one run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ inputs.tag }}
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          retention-days: 1
+          # A re-run of all jobs uploads again into the same run.
+          overwrite: true
+          if-no-files-found: error
+
+  attach:
+    name: 📎 Attach the SBOMs to the release
+    needs: generate
+    runs-on: { group: github-public-amd64 }
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom-${{ inputs.tag }}
+          path: ${{ runner.temp }}/sbom
+
+      - name: Attach the SBOMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" "${RUNNER_TEMP}"/sbom/*.cdx.json --repo "$GITHUB_REPOSITORY" --clobber

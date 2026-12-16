@@ -428,3 +428,25 @@ jobs:
           done
           echo "::error::$REQUIREMENT could not be installed from PyPI."
           exit 1
+
+  # The SBOMs run after the tag and the release exist. Nothing needs them, so a failure
+  # turns the run red without holding up the release; rerun them by hand with sbom.yml.
+  sbom:
+    name: 📋 SBOM
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.release_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_name }}
+
+  sbom-rtc:
+    name: 📋 getstream-rtc SBOMs
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.rtc_release_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: ${{ needs.release.outputs.rtc_tag_name }}
