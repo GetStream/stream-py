@@ -3222,6 +3222,49 @@ class AsyncExportLabelResultsEvent(DataClassJsonMixin):
 
 
 @dataclass
+class AsyncExportMessagesSuccessEvent(DataClassJsonMixin):
+    created_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="created_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    finished_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="finished_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    parts: int = dc_field(metadata=dc_config(field_name="parts"))
+    started_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="started_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    task_id: str = dc_field(metadata=dc_config(field_name="task_id"))
+    custom: Dict[str, object] = dc_field(metadata=dc_config(field_name="custom"))
+    type: str = dc_field(
+        default="export.messages.success", metadata=dc_config(field_name="type")
+    )
+    received_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="received_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
+
+
+@dataclass
 class AsyncExportModerationLogsEvent(DataClassJsonMixin):
     created_at: datetime = dc_field(
         metadata=dc_config(
@@ -14497,6 +14540,52 @@ class ExportFeedsByTypeRequest(DataClassJsonMixin):
 class ExportFeedsResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
     # The task ID for the export task
+    task_id: str = dc_field(metadata=dc_config(field_name="task_id"))
+
+
+@dataclass
+class ExportMessagesRequest(DataClassJsonMixin):
+    # Start of the export window (inclusive)
+    since: datetime = dc_field(
+        metadata=dc_config(
+            field_name="since",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # End of the export window (exclusive)
+    until: datetime = dc_field(
+        metadata=dc_config(
+            field_name="until",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Set if deleted message text should be cleared
+    clear_deleted_message_text: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="clear_deleted_message_text")
+    )
+    # Set if you want to include messages of deleted channels
+    include_soft_deleted_channels: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_soft_deleted_channels")
+    )
+    # Set if you want to include messages hidden by channel truncation
+    include_truncated_messages: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_truncated_messages")
+    )
+    # Subset of message columns to include (defaults to a standard set)
+    include_fields: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="include_fields")
+    )
+
+
+@dataclass
+class ExportMessagesResponse(DataClassJsonMixin):
+    # Duration of the request in milliseconds
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # ID of the task to export messages
     task_id: str = dc_field(metadata=dc_config(field_name="task_id"))
 
 
