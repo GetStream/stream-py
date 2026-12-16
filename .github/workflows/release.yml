@@ -200,6 +200,26 @@ jobs:
           target-branch: ${{ github.ref_name }}
           skip-github-pull-request: true
 
+  # Covers the conditions of publish-rtc and publish, so the post goes out when the first approval is requested.
+  approval-notice:
+    name: 🔔 Announce the approval wait
+    needs: release
+    if: >-
+      !cancelled() &&
+      (inputs.publish_tag != '' || needs.release.outputs.release_created == 'true' || needs.release.outputs.rtc_release_created == 'true')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Post to #openapi-sdks
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TAG: ${{ inputs.publish_tag || needs.release.outputs.tag_name }}
+          RTC_TAG: ${{ needs.release.outputs.rtc_tag_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "SLACK_WEBHOOK_URL is not set, so nothing is posted"; exit 0; fi
+          jq -n --arg text "🔔 <!subteam^S0CE4DYJ9SA> stream-py ${TAG:+$TAG }${RTC_TAG:+$RTC_TAG }is waiting for release approval. <$RUN|Workflow run>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
   # Chained rather than triggered on the release event, because a GitHub Release
   # created with GITHUB_TOKEN starts no new workflow run. Also reachable on its own
   # through workflow_dispatch with publish_tag, which is the recovery path once

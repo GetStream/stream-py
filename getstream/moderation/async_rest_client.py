@@ -958,6 +958,76 @@ class ModerationRestClient(AsyncBaseClient):
         ).to_dict()
         return await self.post("/api/v2/moderation/mute", MuteResponse, json=json)
 
+    @telemetry.operation_name("getstream.api.moderation.query_nora_insights")
+    async def query_nora_insights(
+        self,
+        kind: Optional[str] = None,
+        limit: Optional[int] = None,
+        next: Optional[str] = None,
+        prev: Optional[str] = None,
+        ids: Optional[List[str]] = None,
+        kinds: Optional[List[str]] = None,
+        status: Optional[List[str]] = None,
+    ) -> StreamResponse[QueryNoraInsightsResponse]:
+        json = QueryNoraInsightsRequest(
+            kind=kind,
+            limit=limit,
+            next=next,
+            prev=prev,
+            ids=ids,
+            kinds=kinds,
+            status=status,
+        ).to_dict()
+        return await self.post(
+            "/api/v2/moderation/nora/insights", QueryNoraInsightsResponse, json=json
+        )
+
+    @telemetry.operation_name("getstream.api.moderation.bulk_dismiss_nora_insights")
+    async def bulk_dismiss_nora_insights(
+        self,
+        ids: List[str],
+        never_again: Optional[bool] = None,
+        reason: Optional[str] = None,
+    ) -> StreamResponse[BulkDismissNoraInsightsResponse]:
+        json = BulkDismissNoraInsightsRequest(
+            ids=ids, never_again=never_again, reason=reason
+        ).to_dict()
+        return await self.post(
+            "/api/v2/moderation/nora/insights/dismiss",
+            BulkDismissNoraInsightsResponse,
+            json=json,
+        )
+
+    @telemetry.operation_name("getstream.api.moderation.mark_nora_insight_applied")
+    async def mark_nora_insight_applied(
+        self, id: str
+    ) -> StreamResponse[NoraInsightCardResponse]:
+        path_params = {
+            "id": id,
+        }
+        return await self.post(
+            "/api/v2/moderation/nora/insights/{id}/applied",
+            NoraInsightCardResponse,
+            path_params=path_params,
+        )
+
+    @telemetry.operation_name("getstream.api.moderation.dismiss_nora_insight")
+    async def dismiss_nora_insight(
+        self, id: str, never_again: Optional[bool] = None, reason: Optional[str] = None
+    ) -> StreamResponse[NoraInsightCardResponse]:
+        path_params = {
+            "id": id,
+        }
+        json = DismissNoraInsightRequest(
+            never_again=never_again, reason=reason
+        ).to_dict()
+        return await self.post(
+            "/api/v2/moderation/nora/insights/{id}/dismiss",
+            NoraInsightCardResponse,
+            path_params=path_params,
+            json=json,
+        )
+
     @telemetry.operation_name("getstream.api.moderation.get_policy_test_run")
     async def get_policy_test_run(
         self, id: str

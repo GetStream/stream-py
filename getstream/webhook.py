@@ -88,6 +88,7 @@ from .models import (
     AsyncBulkImageModerationEvent,
     AsyncExportChannelsEvent,
     AsyncExportLabelResultsEvent,
+    AsyncExportMessagesSuccessEvent,
     AsyncExportModerationLogsEvent,
     AsyncExportReviewQueueEvent,
     AsyncExportUsersEvent,
@@ -158,6 +159,7 @@ from .models import (
     ModerationFlaggedEvent,
     ModerationImageAnalysisCompleteEvent,
     ModerationMarkReviewedEvent,
+    NoraInsightEvent,
     ModerationTextAnalysisCompleteEvent,
     ModerationCheckCompletedEvent,
     ModerationRulesTriggeredEvent,
@@ -288,6 +290,8 @@ EVENT_TYPE_EXPORT_CHANNELS_ERROR = "export.channels.error"
 EVENT_TYPE_EXPORT_CHANNELS_SUCCESS = "export.channels.success"
 EVENT_TYPE_EXPORT_LABEL_RESULTS_ERROR = "export.label_results.error"
 EVENT_TYPE_EXPORT_LABEL_RESULTS_SUCCESS = "export.label_results.success"
+EVENT_TYPE_EXPORT_MESSAGES_ERROR = "export.messages.error"
+EVENT_TYPE_EXPORT_MESSAGES_SUCCESS = "export.messages.success"
 EVENT_TYPE_EXPORT_MODERATION_LOGS_ERROR = "export.moderation_logs.error"
 EVENT_TYPE_EXPORT_MODERATION_LOGS_SUCCESS = "export.moderation_logs.success"
 EVENT_TYPE_EXPORT_REVIEW_QUEUE_ERROR = "export.review_queue.error"
@@ -361,6 +365,7 @@ EVENT_TYPE_MODERATION_CUSTOM_ACTION = "moderation.custom_action"
 EVENT_TYPE_MODERATION_FLAGGED = "moderation.flagged"
 EVENT_TYPE_MODERATION_IMAGE_ANALYSIS_COMPLETE = "moderation.image_analysis.complete"
 EVENT_TYPE_MODERATION_MARK_REVIEWED = "moderation.mark_reviewed"
+EVENT_TYPE_MODERATION_NORA_INSIGHT = "moderation.nora_insight"
 EVENT_TYPE_MODERATION_TEXT_ANALYSIS_COMPLETE = "moderation.text_analysis.complete"
 EVENT_TYPE_MODERATION_CHECK_COMPLETED = "moderation_check.completed"
 EVENT_TYPE_MODERATION_RULE_TRIGGERED = "moderation_rule.triggered"
@@ -581,6 +586,8 @@ def _get_event_class(event_type: str):
         "export.channels.success": AsyncExportChannelsEvent,
         "export.label_results.error": AsyncExportErrorEvent,
         "export.label_results.success": AsyncExportLabelResultsEvent,
+        "export.messages.error": AsyncExportErrorEvent,
+        "export.messages.success": AsyncExportMessagesSuccessEvent,
         "export.moderation_logs.error": AsyncExportErrorEvent,
         "export.moderation_logs.success": AsyncExportModerationLogsEvent,
         "export.review_queue.error": AsyncExportErrorEvent,
@@ -654,6 +661,7 @@ def _get_event_class(event_type: str):
         "moderation.flagged": ModerationFlaggedEvent,
         "moderation.image_analysis.complete": ModerationImageAnalysisCompleteEvent,
         "moderation.mark_reviewed": ModerationMarkReviewedEvent,
+        "moderation.nora_insight": NoraInsightEvent,
         "moderation.text_analysis.complete": ModerationTextAnalysisCompleteEvent,
         "moderation_check.completed": ModerationCheckCompletedEvent,
         "moderation_rule.triggered": ModerationRulesTriggeredEvent,
