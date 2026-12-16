@@ -24088,6 +24088,9 @@ class NoraEvidenceItem(DataClassJsonMixin):
     channel_id: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="channel_id")
     )
+    content_sha256: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="content_sha256")
+    )
     entity_type: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="entity_type")
     )
