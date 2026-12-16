@@ -6459,6 +6459,23 @@ class CallStateResponseFields(DataClassJsonMixin):
 
 
 @dataclass
+class CallStatsListeningStream(DataClassJsonMixin):
+    ssrc: int = dc_field(metadata=dc_config(field_name="ssrc"))
+    # Estimated listening quality of this stream alone, 1-5. It covers the network and the receiver's jitter buffer only, not echo, noise, the microphone, the device or the delay.
+    estimated_listening_quality: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="estimated_listening_quality")
+    )
+    # Estimated mouth-to-ear delay of this stream in milliseconds, when the publisher's round trip time is known.
+    estimated_mouth_to_ear_ms: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="estimated_mouth_to_ear_ms")
+    )
+    # The session that published the stream, when known.
+    publisher_user_session_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="publisher_user_session_id")
+    )
+
+
+@dataclass
 class CallStatsLocation(DataClassJsonMixin):
     accuracy_radius_meters: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="accuracy_radius_meters")
@@ -6603,8 +6620,25 @@ class CallStatsParticipantCounts(DataClassJsonMixin):
     cq_stable_pct: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="cq_stable_pct")
     )
+    # Listening-time-weighted mean of the users' estimated listening quality, 1-5. It covers the network and the receiver's jitter buffer only, not echo, noise, the microphone, the device or the delay.
+    estimated_listening_quality: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="estimated_listening_quality")
+    )
     failed_join_attempts: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="failed_join_attempts")
+    )
+    # Share (0-100) of the scored listening time made of time without audio, plus the received audio of users whose received audio as a whole was estimated below fair (3.6). It is not the share of time in which audio was below fair: a user whose audio was estimated fair or better overall adds only their time without audio.
+    listening_quality_below_fair_pct: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="listening_quality_below_fair_pct")
+    )
+    # Number of users whose estimated listening quality was below fair (3.6).
+    listening_quality_below_fair_users: Optional[int] = dc_field(
+        default=None,
+        metadata=dc_config(field_name="listening_quality_below_fair_users"),
+    )
+    # Number of users with an estimated listening quality.
+    listening_quality_users: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="listening_quality_users")
     )
     max_freezes_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="max_freezes_duration_ms")
@@ -6663,6 +6697,14 @@ class CallStatsParticipantSession(DataClassJsonMixin):
             mm_field=fields.DateTime(format="iso"),
         ),
     )
+    # Estimated listening quality of the audio this session received, on the 1-5 MOS scale. An estimate from the client's received-audio statistics (concealment and jitter-buffer delay), calibrated against a perceptual reference; time in which the session should have received audio and got none scores 1. It covers the network and the receiver's jitter buffer only, not echo, noise, the microphone, the device or the delay. Missing with less than 10 s of received audio.
+    estimated_listening_quality: Optional[float] = dc_field(
+        default=None, metadata=dc_config(field_name="estimated_listening_quality")
+    )
+    # Estimated delay from the publisher's microphone to this session's speaker, in milliseconds: half of each side's round trip to its SFU, the receiver's jitter-buffer delay and a fixed 30 ms. A lower bound: it leaves out the link between SFUs and the devices' own audio buffers.
+    estimated_mouth_to_ear_ms: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="estimated_mouth_to_ear_ms")
+    )
     freezes_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="freezes_duration_ms")
     )
@@ -6674,6 +6716,10 @@ class CallStatsParticipantSession(DataClassJsonMixin):
     )
     latency_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="latency_ms")
+    )
+    # Seconds in which the session should have received audio and got none, scored as 1 in estimated_listening_quality.
+    listening_no_audio_seconds: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="listening_no_audio_seconds")
     )
     os: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="os"))
     publisher_type: Optional[str] = dc_field(
@@ -6700,6 +6746,10 @@ class CallStatsParticipantSession(DataClassJsonMixin):
     )
     cq_affected_by: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="cq_affected_by")
+    )
+    # Estimated listening quality per received audio stream, after the session has left.
+    listening_streams: "Optional[List[CallStatsListeningStream]]" = dc_field(
+        default=None, metadata=dc_config(field_name="listening_streams")
     )
     location: "Optional[CallStatsLocation]" = dc_field(
         default=None, metadata=dc_config(field_name="location")
