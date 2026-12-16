@@ -218,7 +218,7 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "SLACK_WEBHOOK_URL is not set, so nothing is posted"; exit 0; fi
-          jq -n --arg text "<!subteam^S0CE4DYJ9SA> stream-py ${TAG:+$TAG }${RTC_TAG:+$RTC_TAG }is waiting for release approval. <$RUN|Approve>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+          jq -n --arg text "🔔 <!subteam^S0CE4DYJ9SA> stream-py ${TAG:+$TAG }${RTC_TAG:+$RTC_TAG }is waiting for release approval. <$RUN|Workflow run>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
 
   # Chained rather than triggered on the release event, because a GitHub Release
   # created with GITHUB_TOKEN starts no new workflow run. Also reachable on its own
