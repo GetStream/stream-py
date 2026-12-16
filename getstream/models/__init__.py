@@ -6382,6 +6382,9 @@ class CallSettingsRequest(DataClassJsonMixin):
     thumbnails: "Optional[ThumbnailsSettingsRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="thumbnails")
     )
+    transcoding: "Optional[TranscodingSettingsRequest]" = dc_field(
+        default=None, metadata=dc_config(field_name="transcoding")
+    )
     transcription: "Optional[TranscriptionSettingsRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="transcription")
     )
@@ -6434,6 +6437,10 @@ class CallSettingsResponse(DataClassJsonMixin):
     )
     thumbnails: "ThumbnailsSettingsResponse" = dc_field(
         metadata=dc_config(field_name="thumbnails")
+    )
+    # TranscodingSettings is the payload for server-side WebRTC transcoding settings
+    transcoding: "TranscodingSettingsResponse" = dc_field(
+        metadata=dc_config(field_name="transcoding")
     )
     transcription: "TranscriptionSettingsResponse" = dc_field(
         metadata=dc_config(field_name="transcription")
@@ -8779,6 +8786,7 @@ class ChannelOwnCapability:
     FREEZE_CHANNEL: Final[ChannelOwnCapabilityType] = "freeze-channel"
     JOIN_CHANNEL: Final[ChannelOwnCapabilityType] = "join-channel"
     LEAVE_CHANNEL: Final[ChannelOwnCapabilityType] = "leave-channel"
+    MARK_READ: Final[ChannelOwnCapabilityType] = "mark-read"
     MUTE_CHANNEL: Final[ChannelOwnCapabilityType] = "mute-channel"
     NOTIFY_CHANNEL: Final[ChannelOwnCapabilityType] = "notify-channel"
     NOTIFY_GROUP: Final[ChannelOwnCapabilityType] = "notify-group"
@@ -18370,6 +18378,10 @@ class GetOrCreateCallResponse(DataClassJsonMixin):
     )
     # Represents a call
     call: "CallResponse" = dc_field(metadata=dc_config(field_name="call"))
+    # The ring this request sent, when it had ring: true and a ring went out. Send it back as ring_id on join, accept and reject
+    ring_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="ring_id")
+    )
 
 
 @dataclass
@@ -24838,6 +24850,7 @@ class OwnCapability:
     STOP_RAW_RECORD_CALL: Final[OwnCapabilityType] = "stop-raw-record-call"
     STOP_RECORD_CALL: Final[OwnCapabilityType] = "stop-record-call"
     STOP_TRANSCRIPTION_CALL: Final[OwnCapabilityType] = "stop-transcription-call"
+    TRANSCODE_CALL: Final[OwnCapabilityType] = "transcode-call"
     UPDATE_CALL: Final[OwnCapabilityType] = "update-call"
     UPDATE_CALL_MEMBER: Final[OwnCapabilityType] = "update-call-member"
     UPDATE_CALL_PERMISSIONS: Final[OwnCapabilityType] = "update-call-permissions"
@@ -31255,6 +31268,16 @@ class RingTargetResponse(DataClassJsonMixin):
     deliveries: "List[RingDeliveryResponse]" = dc_field(
         metadata=dc_config(field_name="deliveries")
     )
+    # When the target first joined the call naming this ring as its ring_id; empty when no join named it
+    joined_at: Optional[datetime] = dc_field(
+        default=None,
+        metadata=dc_config(
+            field_name="joined_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        ),
+    )
 
 
 @dataclass
@@ -35114,6 +35137,18 @@ class TrackActivityMetricsResponse(DataClassJsonMixin):
 class TrackStatsResponse(DataClassJsonMixin):
     duration_seconds: int = dc_field(metadata=dc_config(field_name="duration_seconds"))
     track_type: str = dc_field(metadata=dc_config(field_name="track_type"))
+
+
+@dataclass
+class TranscodingSettingsRequest(DataClassJsonMixin):
+    # Server-side WebRTC transcoding mode. One of: available, disabled, auto-on
+    mode: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="mode"))
+
+
+@dataclass
+class TranscodingSettingsResponse(DataClassJsonMixin):
+    # the resolved server-side WebRTC transcoding mode for the call
+    mode: str = dc_field(metadata=dc_config(field_name="mode"))
 
 
 @dataclass
