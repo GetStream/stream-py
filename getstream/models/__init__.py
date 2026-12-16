@@ -9793,6 +9793,9 @@ class ChatMessageResponse(DataClassJsonMixin):
     show_in_channel: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="show_in_channel")
     )
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
     )
@@ -9807,6 +9810,9 @@ class ChatMessageResponse(DataClassJsonMixin):
     )
     thread_participants: "Optional[List[UserResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="thread_participants")
+    )
+    collections: "Optional[Dict[str, EnrichedCollectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="collections")
     )
     # User response object
     deleted_by: "Optional[UserResponse]" = dc_field(
@@ -13752,6 +13758,10 @@ class DraftPayloadResponse(DataClassJsonMixin):
     # Array of message attachments
     attachments: "Optional[List[Attachment]]" = dc_field(
         default=None, metadata=dc_config(field_name="attachments")
+    )
+    # Feeds collections this message references, as name:id
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
     )
     # List of mentioned users
     mentioned_users: "Optional[List[UserResponse]]" = dc_field(
@@ -21889,6 +21899,10 @@ class MessageRequest(DataClassJsonMixin):
     attachments: "Optional[List[Attachment]]" = dc_field(
         default=None, metadata=dc_config(field_name="attachments")
     )
+    # Feeds collections this message references, as name:id. Each is returned with its current data in the message's collections when the message is read. Max 10
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     # List of user group IDs to mention. Group members who are also channel members will receive push notifications. Max 10 groups
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
@@ -22057,6 +22071,10 @@ class MessageResponse(DataClassJsonMixin):
     show_in_channel: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="show_in_channel")
     )
+    # Feeds collections this message references, as name:id
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     # List of user group IDs mentioned in the message. Group members who are also channel members will receive push notifications based on their push preferences. Max 10 groups
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
@@ -22076,6 +22094,10 @@ class MessageResponse(DataClassJsonMixin):
     # List of users who participate in thread
     thread_participants: "Optional[List[UserResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="thread_participants")
+    )
+    # The collections in collection_refs with their current data, keyed by reference. A reference that does not resolve has status notfound
+    collections: "Optional[Dict[str, EnrichedCollectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="collections")
     )
     draft: "Optional[DraftResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="draft")
@@ -22507,6 +22529,10 @@ class MessageWithChannelResponse(DataClassJsonMixin):
     show_in_channel: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="show_in_channel")
     )
+    # Feeds collections this message references, as name:id
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     # List of user group IDs mentioned in the message. Group members who are also channel members will receive push notifications based on their push preferences. Max 10 groups
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
@@ -22526,6 +22552,10 @@ class MessageWithChannelResponse(DataClassJsonMixin):
     # List of users who participate in thread
     thread_participants: "Optional[List[UserResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="thread_participants")
+    )
+    # The collections in collection_refs with their current data, keyed by reference. A reference that does not resolve has status notfound
+    collections: "Optional[Dict[str, EnrichedCollectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="collections")
     )
     # User response object
     deleted_by: "Optional[UserResponse]" = dc_field(
@@ -32374,6 +32404,10 @@ class ScheduledMessageContentResponse(DataClassJsonMixin):
     attachments: "Optional[List[Attachment]]" = dc_field(
         default=None, metadata=dc_config(field_name="attachments")
     )
+    # Feeds collections this message references, as name:id
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     # IDs of the user groups mentioned in the message
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
@@ -32937,6 +32971,9 @@ class SearchResultMessage(DataClassJsonMixin):
     show_in_channel: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="show_in_channel")
     )
+    collection_refs: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="collection_refs")
+    )
     mentioned_group_ids: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="mentioned_group_ids")
     )
@@ -32955,6 +32992,9 @@ class SearchResultMessage(DataClassJsonMixin):
     # Represents channel in chat
     channel: "Optional[ChannelResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="channel")
+    )
+    collections: "Optional[Dict[str, EnrichedCollectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="collections")
     )
     draft: "Optional[DraftResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="draft")

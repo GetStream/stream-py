@@ -1394,6 +1394,7 @@ class ModerationRestClient(BaseClient):
         remove_future_channels_ban: Optional[bool] = None,
         channel_type: Optional[str] = None,
         feed_fid: Optional[str] = None,
+        reason: Optional[str] = None,
         unbanned_by_id: Optional[str] = None,
         unbanned_by: Optional[UserRequest] = None,
     ) -> StreamResponse[UnbanResponse]:
@@ -1405,6 +1406,7 @@ class ModerationRestClient(BaseClient):
                 "remove_future_channels_ban": remove_future_channels_ban,
                 "channel_type": channel_type,
                 "feed_fid": feed_fid,
+                "reason": reason,
             }
         )
         json = UnbanRequest(
