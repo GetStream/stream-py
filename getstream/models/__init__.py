@@ -27748,14 +27748,22 @@ class QueryChannelsRequest(DataClassJsonMixin):
     message_limit: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="message_limit")
     )
+    # Cursor returned as next by a previous cursor-paginated response; fetches the following page. Cannot be combined with prev or offset
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
     # Channel pagination offset
     offset: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="offset")
+    )
+    # Set to "cursor" to page with keyset cursors (next and prev) instead of offset. Passing next or prev implies it. Cannot be combined with offset
+    pagination: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="pagination")
     )
     # ID of a predefined filter to use instead of filter_conditions
     predefined_filter: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="predefined_filter")
     )
+    # Cursor returned as prev by a previous cursor-paginated response; fetches the preceding page. Cannot be combined with next or offset
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
     # Whether to update channel state or not
     state: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="state")
@@ -27796,6 +27804,10 @@ class QueryChannelsResponse(DataClassJsonMixin):
     channels: "List[ChannelStateResponseFields]" = dc_field(
         metadata=dc_config(field_name="channels")
     )
+    # Cursor for the following page; absent on the last page. Only for cursor-paginated requests
+    next: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="next"))
+    # Cursor for the preceding page; absent on the first page. Only for cursor-paginated requests
+    prev: Optional[str] = dc_field(default=None, metadata=dc_config(field_name="prev"))
     predefined_filter: "Optional[ParsedPredefinedFilterResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="predefined_filter")
     )
