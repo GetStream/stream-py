@@ -88,6 +88,7 @@ from .models import (
     AsyncBulkImageModerationEvent,
     AsyncExportChannelsEvent,
     AsyncExportLabelResultsEvent,
+    AsyncExportMessagesSuccessEvent,
     AsyncExportModerationLogsEvent,
     AsyncExportReviewQueueEvent,
     AsyncExportUsersEvent,
@@ -289,6 +290,8 @@ EVENT_TYPE_EXPORT_CHANNELS_ERROR = "export.channels.error"
 EVENT_TYPE_EXPORT_CHANNELS_SUCCESS = "export.channels.success"
 EVENT_TYPE_EXPORT_LABEL_RESULTS_ERROR = "export.label_results.error"
 EVENT_TYPE_EXPORT_LABEL_RESULTS_SUCCESS = "export.label_results.success"
+EVENT_TYPE_EXPORT_MESSAGES_ERROR = "export.messages.error"
+EVENT_TYPE_EXPORT_MESSAGES_SUCCESS = "export.messages.success"
 EVENT_TYPE_EXPORT_MODERATION_LOGS_ERROR = "export.moderation_logs.error"
 EVENT_TYPE_EXPORT_MODERATION_LOGS_SUCCESS = "export.moderation_logs.success"
 EVENT_TYPE_EXPORT_REVIEW_QUEUE_ERROR = "export.review_queue.error"
@@ -583,6 +586,8 @@ def _get_event_class(event_type: str):
         "export.channels.success": AsyncExportChannelsEvent,
         "export.label_results.error": AsyncExportErrorEvent,
         "export.label_results.success": AsyncExportLabelResultsEvent,
+        "export.messages.error": AsyncExportErrorEvent,
+        "export.messages.success": AsyncExportMessagesSuccessEvent,
         "export.moderation_logs.error": AsyncExportErrorEvent,
         "export.moderation_logs.success": AsyncExportModerationLogsEvent,
         "export.review_queue.error": AsyncExportErrorEvent,

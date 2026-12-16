@@ -594,6 +594,18 @@ class TestParseWebhookEvent:
             event = parse_webhook_event({"type": "export.label_results.success"})
         assert type(event).__name__ == "AsyncExportLabelResultsEvent"
 
+    def test_parse_export_messages_error(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "export.messages.error"})
+        assert type(event).__name__ == "AsyncExportErrorEvent"
+
+    def test_parse_export_messages_success(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            event = parse_webhook_event({"type": "export.messages.success"})
+        assert type(event).__name__ == "AsyncExportMessagesSuccessEvent"
+
     def test_parse_export_moderation_logs_error(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
