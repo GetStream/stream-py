@@ -19953,7 +19953,7 @@ class KeyframeConfigRequest(DataClassJsonMixin):
     early_stop: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="early_stop")
     )
-    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0. At most 100 frames are taken from a video, spread evenly over its length
+    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0, or up to 10 with strategy scene_change. The frame budget (100 frames by default) caps the frames scored: uniform sampling, and scene_change at 1.0 or less, spread it evenly over the video; scene_change above 1.0 scores up to that many changed frames and redoes a video with uniform sampling when it has more
     frames_per_second: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="frames_per_second")
     )
@@ -19969,7 +19969,7 @@ class KeyframeConfigResponse(DataClassJsonMixin):
     early_stop: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="early_stop")
     )
-    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0. At most 100 frames are taken from a video, spread evenly over its length
+    # Frames sampled per second of video for keyframe moderation. 0 or omitted uses 1.0; otherwise between 0.017 and 1.0, or up to 10 with strategy scene_change. The frame budget (100 frames by default) caps the frames scored: uniform sampling, and scene_change at 1.0 or less, spread it evenly over the video; scene_change above 1.0 scores up to that many changed frames and redoes a video with uniform sampling when it has more
     frames_per_second: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="frames_per_second")
     )
