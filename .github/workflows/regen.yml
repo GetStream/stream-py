@@ -28,7 +28,7 @@ jobs:
     name: Regenerate
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
     runs-on: { group: github-public-amd64 }
-    # Setup, generate.sh and land()'s 45 minutes of polling stay under it, so a stuck run fails and posts a heads-up instead of being cancelled silently.
+    # Setup, generate.sh and land()'s 45 minutes of polling stay under it, so a stuck run posts a heads-up instead of being cancelled silently.
     timeout-minutes: 60
     # The getstream-sdk-bot key lives only in this environment, which deploys from the default branch. The App pushes and merges, because GITHUB_TOKEN events start neither the PR checks nor the release run.
     environment: sdk-bot
@@ -318,11 +318,11 @@ jobs:
           mention='<!subteam^S0CE4DYJ9SA> '
           marker=
           if [ -n "$NOTE" ]; then
-            # A PR posts once per reason: a post leaves a comment with the reason's hash, which mutes the next ones. Only the app's own comments count, so no one else can mute it, and an unreadable comment list posts without the mention.
+            # A PR posts once per reason: a post leaves a comment with the reason's hash, which mutes the next ones. Only the app's own comments count, so no one else can mute it, and an unreadable comment list posts without the mention, except on the daily run.
             num=${NOTE#*|#}
             num=${num%%>*}
             hash="<!-- heads-up $(printf '%s' "${NOTE#*> }" | sha256sum | cut -c1-16) -->"
-            if ! comments=$(gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | .body'); then mention=
+            if ! comments=$(gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | .body'); then [ "$GITHUB_EVENT_NAME" = schedule ] || mention=
             elif ! grep -qF "$hash" <<< "$comments"; then marker=$hash
             elif [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "::notice::#$num was already posted for this reason, and the daily run posts it again"; exit 0; fi
           else
