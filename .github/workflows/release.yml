@@ -30,7 +30,7 @@ jobs:
     # anything short of a definite "nothing pending" has to hold this job back, or it
     # proposes a second Release PR on top of one that may still be untagged.
     if: needs.detect.outputs.pending == 'false'
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     timeout-minutes: 5
     # The org no longer lets GITHUB_TOKEN create pull requests, so release-please opens the
     # Release PR as getstream-sdk-bot. Its key lives only in the sdk-bot environment, which
@@ -63,7 +63,7 @@ jobs:
     if: >-
       (github.event_name == 'push' || inputs.publish_tag == '') &&
       (github.ref_name == 'main' || endsWith(github.ref_name, '.x'))
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     timeout-minutes: 5
     permissions:
       contents: read
@@ -180,7 +180,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.ready == 'true'
       && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     timeout-minutes: 5
     permissions:
       contents: write
