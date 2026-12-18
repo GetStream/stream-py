@@ -135,7 +135,6 @@ jobs:
             for _ in $(seq 30); do sleep 5; moved=$(gh pr view "$num" --json headRefOid --jq .headRefOid); [ "$moved" != "$head" ] && break; done
             [ "$moved" != "$head" ] || { echo "::error::#$num did not move after taking in $base"; exit 1; }
             head=$moved
-            echo "ping=true" >> "$GITHUB_OUTPUT"
           }
           # Merges the open regen PR at commit $1 as the App once its required checks and the Regen integration run on that commit pass. Auto-merge waits for a code owner review although the App may bypass it, and gh refuses a blocked PR without --admin, which skips only what the App may bypass. GitHub refuses the merge while a required check has not reported yet, so a refusal only means try again.
           land() {
@@ -168,7 +167,6 @@ jobs:
                         if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
                         human "is waiting: its integration tests ended in $conclusion on attempt $attempt and could not be rerun. SDK bot needs a human to check"
                       else human "is waiting: integration tests failed after several retries. SDK bot needs a human to check"; fi
-                      if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then echo "ping=true" >> "$GITHUB_OUTPUT"; fi
                       exit 0 ;;
                     ''|queued/|in_progress/|waiting/|pending/|requested/) continue ;;
                     *) echo "::warning::could not read the Regen integration run of #$num at $1: $run"; continue ;;
@@ -178,12 +176,12 @@ jobs:
                 *) echo "::warning::could not read the required checks of #$num: $checks" ;;
               esac
             done
-            # One heads-up per head commit and reason: a later run that gives up on the same commit for the same reason, such as the daily one, finds the PR comment the first one left and stays quiet. Only the app's own comments count, so no one else can mute the heads-up.
+            # One comment per head commit and reason: a later run that gives up on the same commit for the same reason finds the PR comment the first one left and stays quiet, except the daily run, which posts it again. Only the app's own comments count, so no one else can mute the heads-up.
             reason=${refusal:+. GitHub says: $refusal}
             marker="Did not merge $1 within 45 minutes$reason"
             comments=$(gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | .body') || comments=
-            if grep -qxF "$marker" <<< "$comments"; then echo "::notice::#$num did not merge within 45 minutes, which an earlier run already reported for $1"; exit 0; fi
-            gh pr comment "$num" --body "$marker" || true
+            if [ "$GITHUB_EVENT_NAME" != schedule ] && grep -qxF "$marker" <<< "$comments"; then echo "::notice::#$num did not merge within 45 minutes, which an earlier run already reported for $1"; exit 0; fi
+            grep -qxF "$marker" <<< "$comments" || gh pr comment "$num" --body "$marker" || true
             human "did not merge within 45 minutes$reason"
             exit 1
           }
@@ -301,7 +299,6 @@ jobs:
           git add -A
           git -c user.name="${APP_SLUG}[bot]" -c user.email="$id+${APP_SLUG}[bot]@users.noreply.github.com" commit -q -m "$title"
           git push -q -f origin "$branch"
-          echo "ping=true" >> "$GITHUB_OUTPUT"
           if [ -n "$num" ]; then
             prev=$(gh pr view "$num" --json body --jq .body)
             gh pr edit "$num" --title "$title" --body-file "$RUNNER_TEMP/body"
@@ -311,24 +308,33 @@ jobs:
             num=${url##*/}
           fi
           land "$(git rev-parse HEAD)"
-      # A regen that merges itself stays quiet; one that needs a human, or a failed run, posts one line. The group is mentioned once per head commit, by the run that pushed it or the run a red integration rerun started, so a red PR left open is not pinged again on every dispatch.
+      # A regen that merges itself stays quiet; one that needs a human, or a failed run, posts one line. Each problem posts once, and the daily run posts every one still open, so a problem that comes back with every chat release posts at most once a day and none is lost.
       - name: Heads-up
         # cancelled() covers the job timeout, which cancels the running step instead of failing it.
         if: failure() || cancelled() || steps.regen.outputs.note != ''
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           NOTE: ${{ steps.regen.outputs.note }}
-          PING: ${{ steps.regen.outputs.ping }}
           GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "SLACK_WEBHOOK_URL is not set, so nothing is posted"; exit 0; fi
-          mention=
+          mention='<!subteam^S0CE4DYJ9SA> '
           if [ -n "$NOTE" ]; then
-            if [ "$PING" = true ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
+            # A PR posts once per reason: the first post leaves a comment with the reason's hash. Only the app's own comments count, so no one else can mute it.
+            num=${NOTE#*|#}
+            num=${num%%>*}
+            marker="<!-- heads-up $(printf '%s' "${NOTE#*> }" | sha256sum | cut -c1-16) -->"
+            if gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | .body' | grep -qF "$marker"; then
+              if [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "::notice::#$num was already posted for this reason, and the daily run posts it again"; exit 0; fi
+            else
+              GH_TOKEN=$APP_TOKEN gh pr comment "$num" --body "$(printf 'SDK bot needs a human here and told the SDK team.\n\n%s' "$marker")" || true
+            fi
           else
-            # A one-off GitHub error clears on the next run, so a failure mentions the group only when the previous run that succeeded or failed had failed too.
-            last=$(gh run list -R "$GITHUB_REPOSITORY" -w regen.yml -L 20 --json databaseId,conclusion --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].conclusion") || last=
-            if [ "$last" != success ]; then mention='<!subteam^S0CE4DYJ9SA> '; fi
+            # A one-off GitHub error clears on the next run, so the first failure in a row posts without the mention and the second mentions the group. Later ones in the same row wait for the daily run.
+            failed=$(gh run list -R "$GITHUB_REPOSITORY" -w regen.yml -L 20 --json databaseId,conclusion --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\")) | .conclusion] | index(\"success\") // length") || failed=0
+            if [ "$failed" = 0 ]; then mention=; elif [ "$failed" -ge 2 ] && [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "::notice::the $failed runs before this one failed too, and the daily run posts it again"; exit 0; fi
           fi
           jq -n --arg text "${mention}stream-py regen ${NOTE:-failed}. <$RUN|Details>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
