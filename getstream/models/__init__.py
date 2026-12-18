@@ -634,6 +634,10 @@ class ActivityFilterConfig(DataClassJsonMixin):
     exclude_owner_activities: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="exclude_owner_activities")
     )
+    # When true, activities the requesting user hid are kept in this group's feed reads and returned with hidden: true
+    include_viewer_hidden: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_viewer_hidden")
+    )
 
 
 @dataclass
