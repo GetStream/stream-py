@@ -2653,6 +2653,10 @@ class AppResponseFields(DataClassJsonMixin):
     user_response_time_enabled: bool = dc_field(
         metadata=dc_config(field_name="user_response_time_enabled")
     )
+    # Whether the daily livestream digest is on for the app.
+    video_daily_digest_enabled: bool = dc_field(
+        metadata=dc_config(field_name="video_daily_digest_enabled")
+    )
     webhook_url: str = dc_field(metadata=dc_config(field_name="webhook_url"))
     event_hooks: "List[EventHook]" = dc_field(
         metadata=dc_config(field_name="event_hooks")
@@ -2721,6 +2725,10 @@ class AppResponseFields(DataClassJsonMixin):
     )
     image_moderation_labels: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="image_moderation_labels")
+    )
+    # The call types the daily livestream digest covers. Omitted when the app has no list.
+    video_daily_digest_call_types: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="video_daily_digest_call_types")
     )
     activity_metrics_config: "Optional[Dict[str, int]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_metrics_config")
@@ -17928,6 +17936,9 @@ class GetDailyDigestResponse(DataClassJsonMixin):
     )
     call_sessions: "Optional[List[DailyDigestCallSessionSummary]]" = dc_field(
         default=None, metadata=dc_config(field_name="call_sessions")
+    )
+    call_types: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="call_types")
     )
     digest_kinds: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="digest_kinds")
@@ -36118,6 +36129,10 @@ class UpdateAppRequest(DataClassJsonMixin):
     user_response_time_enabled: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="user_response_time_enabled")
     )
+    # Turns the daily livestream digest on or off. Turning it on needs video_daily_digest_call_types
+    video_daily_digest_enabled: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="video_daily_digest_enabled")
+    )
     video_primary_use_case: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="video_primary_use_case")
     )
@@ -36138,6 +36153,10 @@ class UpdateAppRequest(DataClassJsonMixin):
     )
     user_search_disallowed_roles: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="user_search_disallowed_roles")
+    )
+    # The call types the daily livestream digest covers: names of the app's call types, without duplicates. Replaces the stored list as a whole. Cannot be empty while the digest is on
+    video_daily_digest_call_types: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="video_daily_digest_call_types")
     )
     webhook_events: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="webhook_events")
