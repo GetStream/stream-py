@@ -8798,6 +8798,7 @@ class ChannelOwnCapability:
     FREEZE_CHANNEL: Final[ChannelOwnCapabilityType] = "freeze-channel"
     JOIN_CHANNEL: Final[ChannelOwnCapabilityType] = "join-channel"
     LEAVE_CHANNEL: Final[ChannelOwnCapabilityType] = "leave-channel"
+    MARK_DELIVERED: Final[ChannelOwnCapabilityType] = "mark-delivered"
     MARK_READ: Final[ChannelOwnCapabilityType] = "mark-read"
     MUTE_CHANNEL: Final[ChannelOwnCapabilityType] = "mute-channel"
     NOTIFY_CHANNEL: Final[ChannelOwnCapabilityType] = "notify-channel"
