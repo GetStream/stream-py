@@ -302,15 +302,6 @@ jobs:
             num=${url##*/}
           fi
           land "$(git rev-parse HEAD)"
-      # The first token expires an hour after the job starts, which a run that waits out its merge can pass, so the PR comment the Heads-up step leaves uses a new one.
-      - id: late
-        if: ${{ !cancelled() && steps.regen.outputs.note != '' }}
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: Iv23lioh9qYGjBIp9nsK
-          private-key: ${{ secrets.SDK_BOT_PRIVATE_KEY }}
-          permission-pull-requests: write
       # A regen that merges itself stays quiet; one that needs a human, or a failed run, posts one line. Each problem posts once, and the daily run posts every one still open, so a problem that comes back with every chat release posts at most once a day and none is lost.
       - name: Heads-up
         # cancelled() covers the job timeout, which cancels the running step instead of failing it.
@@ -321,7 +312,7 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           NOTE: ${{ steps.regen.outputs.note }}
           GH_TOKEN: ${{ github.token }}
-          APP_TOKEN: ${{ steps.late.outputs.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
