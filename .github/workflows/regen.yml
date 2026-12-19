@@ -147,9 +147,9 @@ jobs:
             refusal=
             for _ in $(seq 45); do
               sleep 60
-              # A PR merged into $base during the wait leaves this one behind, and the up-to-date rule refuses the merge until it takes that in. The new head's checks start over, so the run its Regen integration starts on completion merges it, with a full wait of its own.
+              # A PR merged into $base during the wait leaves this one behind, and the up-to-date rule refuses the merge until it takes that in. The new head's checks start over, so the run its Regen integration starts on completion merges it, with a full wait of its own. The daily run waits for the new head itself, so it still ends with a merge or a note.
               behind=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$branch" --jq .behind_by) || behind=0
-              if [ "$behind" != 0 ]; then head=$1; catchup; echo "::notice::#$num took in $base, and the run its Regen integration starts merges it"; exit 0; fi
+              if [ "$behind" != 0 ]; then head=$1; catchup; if [ "$GITHUB_EVENT_NAME" = schedule ]; then set -- "$head"; continue; fi; echo "::notice::#$num took in $base, and the run its Regen integration starts merges it"; exit 0; fi
               checks=$(GH_TOKEN=$CHECKS_TOKEN gh pr checks "$num" --required --json bucket --jq '[.[].bucket] | unique | join(",")' 2>&1) || true
               case $checks in
                 *"checks reported"*|*pending*) ;;
@@ -161,10 +161,10 @@ jobs:
                   conclusion=${state#completed/}
                   case $state in
                     completed/success) ;;
-                    # The shared app and the repo-wide run-integration concurrency group, which drops a queued run, make a red or cancelled run often not the regen's fault, so up to three attempts run before a human is asked. The workflow_run trigger merges once a rerun passes.
+                    # The shared app and the repo-wide run-integration concurrency group, which drops a queued run, make a red or cancelled run often not the regen's fault, so up to three attempts run before a human is asked. The workflow_run trigger merges once a rerun passes. The daily run waits for its reruns itself, so a PR whose tests keep failing gets its daily note even when that run regenerated it and the attempts started over.
                     completed/*)
                       if [ "$attempt" -lt 3 ]; then
-                        if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
+                        if GH_TOKEN=$CHECKS_TOKEN gh run rerun "$id"; then if [ "$GITHUB_EVENT_NAME" = schedule ]; then continue; fi; echo "::notice::#$num reran its integration tests after a $conclusion on attempt $attempt, and a pass merges it"; exit 0; fi
                         human "is waiting: its integration tests ended in $conclusion on attempt $attempt and could not be rerun. SDK bot needs a human to check"
                       else human "is waiting: integration tests failed after several retries. SDK bot needs a human to check"; fi
                       exit 0 ;;
