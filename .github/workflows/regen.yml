@@ -302,7 +302,7 @@ jobs:
             num=${url##*/}
           fi
           land "$(git rev-parse HEAD)"
-      # A regen that merges itself stays quiet; one that needs a human, or a failed run, posts one line. A PR posts each problem at most once a UTC day, and any run can post it, so a problem that comes back with every chat release posts once a day and none is lost.
+      # A regen that merges itself stays quiet; one that needs a human, or a failed run, posts one line. A PR posts each problem at most once a UTC day, from whichever run finds it first, so a problem that comes back with every chat release posts at most once a day.
       - name: Heads-up
         # cancelled() covers the job timeout, which cancels the running step instead of failing it.
         if: failure() || cancelled() || steps.regen.outputs.note != ''
@@ -320,18 +320,18 @@ jobs:
           mention='<!subteam^S0CE4DYJ9SA> '
           marker='' old=''
           if [ -n "$NOTE" ]; then
-            # The app keeps one comment per reason, whose marker holds the reason's hash and the UTC day it last posted, and a run that finds today's marker stays quiet. A new day edits the marker, which notifies no one. Only the app's own comments count, so no one else can mute it, and an unreadable comment list posts without the mention, except on the daily run.
+            # The app keeps one comment per reason, whose marker holds the hash of the reason without GitHub's merge refusal, which varies between runs, and the UTC day it last posted, and a run that finds today's marker stays quiet. A new day edits the marker, which notifies no one. Only the app's own comments count, so no one else can mute it, and an unreadable comment list posts without the mention, except on the daily run.
             num=${NOTE#*|#}
             num=${num%%>*}
-            hash="<!-- heads-up $(printf '%s' "${NOTE#*> }" | sha256sum | cut -c1-16)"
+            hash="<!-- heads-up $(printf '%s' "${NOTE#*> }" | sed 's/\. GitHub says: .*//' | sha256sum | cut -c1-16)"
             marker="$hash $(date -u +%F) -->"
             if ! comments=$(gh pr view "$num" --json comments --jq '.comments[] | select(.author.login == env.APP_SLUG) | [.url, .body] | @tsv'); then marker=; [ "$GITHUB_EVENT_NAME" = schedule ] || mention=
             elif grep -qF "$marker" <<< "$comments"; then echo "::notice::#$num was already posted today for this reason"; exit 0
-            else old=$(grep -F "$hash " <<< "$comments" | cut -f1 | head -1); fi
+            else old=$(grep -F "$hash " <<< "$comments" | cut -f1 | head -1 || true); fi
           else
-            # A one-off GitHub error clears on the next run, so the first failure in a row posts without the mention and the second mentions the group. Later ones in the same row wait for the daily run, and when the run list cannot be read, this one counts as the second.
+            # A one-off GitHub error clears on the next run, so the first failure in a row posts without the mention and the second mentions the group. Later ones in the same row stay quiet unless the daily run fails too, and when the run list cannot be read, this one counts as the second.
             failed=$(gh run list -R "$GITHUB_REPOSITORY" -w regen.yml -L 20 --json databaseId,conclusion --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\")) | .conclusion] | index(\"success\") // length") || failed=1
-            if [ "$failed" = 0 ]; then mention=; elif [ "$failed" -ge 2 ] && [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "::notice::the $failed runs before this one failed too, and the daily run posts it again"; exit 0; fi
+            if [ "$failed" = 0 ]; then mention=; elif [ "$failed" -ge 2 ] && [ "$GITHUB_EVENT_NAME" != schedule ]; then echo "::notice::the $failed runs before this one failed too, so only a failed daily run posts again"; exit 0; fi
           fi
           jq -n --arg text "${mention}stream-py regen ${NOTE:-failed}. <$RUN|Details>" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
           if [ -n "$marker" ]; then
