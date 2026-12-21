@@ -2083,6 +2083,10 @@ class AgentReviewResponse(DataClassJsonMixin):
     confidence: Optional[float] = dc_field(
         default=None, metadata=dc_config(field_name="confidence")
     )
+    # Low, medium or high confidence in this recommendation.
+    confidence_level: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="confidence_level")
+    )
     # Whether the flag is supported, a likely false positive, or uncertain
     flag_assessment: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="flag_assessment")
@@ -2090,6 +2094,10 @@ class AgentReviewResponse(DataClassJsonMixin):
     # True when Nora saw the full context of the item. Set once the review is done
     full_context: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="full_context")
+    )
+    # What a moderator should check beyond handling this message.
+    investigation: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="investigation")
     )
     # Model route that produced this review
     model_route: Optional[str] = dc_field(
@@ -2099,9 +2107,13 @@ class AgentReviewResponse(DataClassJsonMixin):
     moderator_agreement: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="moderator_agreement")
     )
-    # Whether the moderator’s decisive content action agrees with Nora’s verdict
+    # Whether the moderator’s final content visibility matches Nora’s recommendation
     moderator_verdict_agreement: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="moderator_verdict_agreement")
+    )
+    # Visibility at review time.
+    original_visibility: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="original_visibility")
     )
     # What Nora did on the item. closed means Nora marked it reviewed
     outcome: Optional[str] = dc_field(
@@ -2111,9 +2123,13 @@ class AgentReviewResponse(DataClassJsonMixin):
     reason: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="reason")
     )
-    # Action the agent recommends for the item
+    # Content action for reviews without next_steps.
     recommended_action: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="recommended_action")
+    )
+    # allow, shadow_block or remove. Check next_steps before acting.
+    recommended_visibility: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="recommended_visibility")
     )
     # Why the review was skipped or failed. Set when status is skipped or failed
     skip_reason: Optional[str] = dc_field(
@@ -2127,9 +2143,17 @@ class AgentReviewResponse(DataClassJsonMixin):
     verdict: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="verdict")
     )
+    # Independent results for each supported classifier label. Excludes blocklists.
+    detection_assessments: "Optional[List[NoraDetectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="detection_assessments")
+    )
     # Per-label judgments, with the evidence the agent quoted
     judgments: "Optional[List[AgentReviewJudgmentResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="judgments")
+    )
+    # Recommended moderator steps. Investigation can accompany any step, including mark_reviewed when content should stay as it is.
+    next_steps: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="next_steps")
     )
     skip_details: "Optional[NoraSkipDetailsResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="skip_details")
@@ -2215,6 +2239,10 @@ class AgentReviewSummaryResponse(DataClassJsonMixin):
     confidence: float = dc_field(metadata=dc_config(field_name="confidence"))
     # done, failed, or skipped
     status: str = dc_field(metadata=dc_config(field_name="status"))
+    # Low, medium or high confidence in this recommendation.
+    confidence_level: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="confidence_level")
+    )
     # Whether the flag matches the content. Set once the review is done
     flag_assessment: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="flag_assessment")
@@ -2227,17 +2255,25 @@ class AgentReviewSummaryResponse(DataClassJsonMixin):
     moderator_agreement: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="moderator_agreement")
     )
-    # Whether the moderator’s decisive content action agrees with Nora’s verdict
+    # Whether the moderator’s final content visibility matches Nora’s recommendation
     moderator_verdict_agreement: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="moderator_verdict_agreement")
+    )
+    # Visibility at review time.
+    original_visibility: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="original_visibility")
     )
     # What Nora did on the item. closed means Nora marked it reviewed
     outcome: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="outcome")
     )
-    # The action Nora recommends. Set once the review is done
+    # Content action for reviews without next_steps.
     recommended_action: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="recommended_action")
+    )
+    # allow, shadow_block or remove. Check next_steps before acting.
+    recommended_visibility: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="recommended_visibility")
     )
     # Why the review was skipped or failed. Set when status is skipped or failed
     skip_reason: Optional[str] = dc_field(
@@ -2246,6 +2282,14 @@ class AgentReviewSummaryResponse(DataClassJsonMixin):
     # What Nora concluded about the item. Set once the review is done
     verdict: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="verdict")
+    )
+    # Independent results for each supported classifier label. Excludes blocklists.
+    detection_assessments: "Optional[List[NoraDetectionResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="detection_assessments")
+    )
+    # Recommended moderator steps. Investigation can accompany any step, including mark_reviewed when content should stay as it is.
+    next_steps: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="next_steps")
     )
     skip_details: "Optional[NoraSkipDetailsResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="skip_details")
@@ -24045,6 +24089,16 @@ class NetworkMetricsReportResponse(DataClassJsonMixin):
 class NoiseCancellationSettings(DataClassJsonMixin):
     # Whether a call feature is available, disabled, or turned on automatically.
     mode: "str" = dc_field(metadata=dc_config(field_name="mode"))
+
+
+@dataclass
+class NoraDetectionResponse(DataClassJsonMixin):
+    # Whether Nora agrees with this label. One of correct, incorrect or unsure.
+    assessment: str = dc_field(metadata=dc_config(field_name="assessment"))
+    # Classifier that produced the label.
+    engine: str = dc_field(metadata=dc_config(field_name="engine"))
+    # Original classifier label.
+    label: str = dc_field(metadata=dc_config(field_name="label"))
 
 
 @dataclass
