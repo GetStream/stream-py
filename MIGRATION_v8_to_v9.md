@@ -42,7 +42,7 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 httpx2 verifies TLS certificates with the certificate store of the operating system. httpx used the `certifi` bundle. Make sure that your system has a certificate store. For example, install the `ca-certificates` package in a container image.
 
-To use the `certifi` bundle, set your own client as `http_client=`. The SDK then does not apply the settings for the connection pool and the connect timeout to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default).
+To use the `certifi` bundle, set your own client as `http_client=`. The SDK then does not apply the settings for the connection pool and the connect timeout to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default). `certifi` is not a dependency of `getstream`. Install `certifi` with this command: `pip install certifi`.
 
 ```python
 import ssl
