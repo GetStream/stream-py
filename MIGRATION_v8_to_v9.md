@@ -8,7 +8,7 @@ pip install "getstream==9.*"
 
 ## Your own HTTP client or transport
 
-`http_client=` takes an `httpx2.Client` (`httpx2.AsyncClient` for `AsyncStream`). `transport=` takes an httpx2 transport. If you set `http_client=` to an `httpx.Client`, the SDK raises `TypeError`.
+Set `http_client=` to an `httpx2.Client` (`httpx2.AsyncClient` for `AsyncStream`). Set `transport=` to an httpx2 transport. If you set `http_client=` to an `httpx.Client`, the SDK raises `TypeError`.
 
 ```python
 # v8
