@@ -169,7 +169,7 @@ client = Stream(
 )
 ```
 
-The same settings can be set with the `STREAM_MAX_CONNS_PER_HOST`, `STREAM_IDLE_TIMEOUT`, `STREAM_CONNECT_TIMEOUT` and `STREAM_REQUEST_TIMEOUT` environment variables. You can pass your own `httpx2.Client` (or `httpx2.AsyncClient`) as `http_client=`. The SDK then sets the base URL of the client and sets its timeout to `request_timeout`. The other settings above are ignored, and the SDK keeps the rest of the client configuration.
+The same settings can be set with the `STREAM_MAX_CONNS_PER_HOST`, `STREAM_IDLE_TIMEOUT`, `STREAM_CONNECT_TIMEOUT` and `STREAM_REQUEST_TIMEOUT` environment variables. You can set your own `httpx2.Client` (or `httpx2.AsyncClient`) as `http_client=`. The SDK then sets the base URL of the client and sets its timeout to `request_timeout`. The SDK ignores the other settings above. It does not change the rest of the client configuration.
 
 ### Logging
 

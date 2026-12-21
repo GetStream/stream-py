@@ -8,7 +8,7 @@ pip install "getstream==9.*"
 
 ## Your own HTTP client or transport
 
-`http_client=` takes an `httpx2.Client` (`httpx2.AsyncClient` for `AsyncStream`). `transport=` takes an httpx2 transport. If you give an `httpx.Client` as `http_client=`, the SDK raises `TypeError`.
+`http_client=` takes an `httpx2.Client` (`httpx2.AsyncClient` for `AsyncStream`). `transport=` takes an httpx2 transport. If you set `http_client=` to an `httpx.Client`, the SDK raises `TypeError`.
 
 ```python
 # v8
@@ -20,11 +20,11 @@ import httpx2
 client = Stream(api_key, api_secret, http_client=httpx2.Client())
 ```
 
-Tests that give a mock transport must use `httpx2.MockTransport`, `httpx2.Request` and `httpx2.Response`.
+Tests that set a mock transport must use `httpx2.MockTransport`, `httpx2.Request` and `httpx2.Response`.
 
 ## Responses and exceptions
 
-`StreamResponse` and the SDK exceptions keep an `httpx2.Response`. The `__cause__` of `StreamTransportException` is an httpx2 exception, for example `httpx2.ConnectError`. Change `isinstance` checks and type annotations from `httpx` to `httpx2`.
+`StreamResponse` and the SDK exceptions contain an `httpx2.Response`. The `__cause__` of `StreamTransportException` is an httpx2 exception, for example `httpx2.ConnectError`. Change `isinstance` checks and type annotations from `httpx` to `httpx2`.
 
 ## Tools for httpx
 
@@ -32,7 +32,7 @@ Tools that patch or instrument httpx do not see the requests of the SDK. Example
 
 ## Logger name
 
-httpx2 writes its log records to the logger `httpx2`, not `httpx`. If you set the level of the `httpx` logger, set it for `httpx2` too.
+httpx2 writes its log records to the logger `httpx2`. It does not write to the logger `httpx`. If you set the level of the `httpx` logger, set it for `httpx2` too.
 
 ```python
 logging.getLogger("httpx2").setLevel(logging.WARNING)
@@ -40,9 +40,9 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 ## TLS certificates
 
-httpx2 verifies TLS certificates with the certificate store of the operating system. httpx used the `certifi` bundle. Make sure that the system where your code runs has a certificate store, for example the `ca-certificates` package in a container image.
+httpx2 verifies TLS certificates with the certificate store of the operating system. httpx used the `certifi` bundle. Make sure that your system has a certificate store. For example, install the `ca-certificates` package in a container image.
 
-To use the `certifi` bundle, give your own client. The SDK then does not apply its connection pool and connect timeout settings to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default).
+To use the `certifi` bundle, set your own client as `http_client=`. The SDK then does not apply the settings for the connection pool and the connect timeout to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default).
 
 ```python
 import ssl

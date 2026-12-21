@@ -38,8 +38,8 @@ dependencies = [
     "pyee>=13.0.0",
     "ijson>=3.4.0",
     "protobuf>=6.31.1",
-    # Not imported directly: httpx2 pulls it in. The floor keeps installs past
-    # GHSA-82r6-8w77-94w6 (anyio: TLS host name spoofing).
+    # The SDK does not import anyio. httpx2 needs it. The minimum version
+    # prevents installs with GHSA-82r6-8w77-94w6 (anyio: TLS host name spoofing).
     "anyio>=4.14.2",
 ]
 
@@ -54,8 +54,9 @@ webrtc = [
     "numpy>=2.2.6,<2.3 ; python_version < '3.14'",
     "numpy>=2.3.2,<2.4 ; python_version >= '3.14'",
     "twirp",
-    # Not imported directly: twirp pulls it in through requests. The floor keeps
-    # installs past GHSA-6q48-6c7w-9gw2 (certifi: compromised emSign CA).
+    # The SDK does not import certifi. twirp needs it through requests. The
+    # minimum version prevents installs with GHSA-6q48-6c7w-9gw2 (certifi:
+    # compromised emSign CA).
     "certifi>=2026.10.18",
     "protobuf>=4.25.1",
     "python-dateutil>=2.8.2",
