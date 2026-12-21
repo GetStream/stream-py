@@ -13,11 +13,11 @@ pip install "getstream==9.*"
 ```python
 # v8
 import httpx
-client = Stream(api_key, api_secret, http_client=httpx.Client(timeout=10))
+client = Stream(api_key, api_secret, http_client=httpx.Client())
 
 # v9
 import httpx2
-client = Stream(api_key, api_secret, http_client=httpx2.Client(timeout=10))
+client = Stream(api_key, api_secret, http_client=httpx2.Client())
 ```
 
 Tests that give a mock transport must use `httpx2.MockTransport`, `httpx2.Request` and `httpx2.Response`.
