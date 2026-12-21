@@ -1491,6 +1491,15 @@ class VideoRestClient(AsyncBaseClient):
             "/api/v2/video/stats", QueryAggregateCallStatsResponse, json=json
         )
 
+    @telemetry.operation_name("getstream.api.video.get_call_type_session_counts")
+    async def get_call_type_session_counts(
+        self,
+    ) -> StreamResponse[GetCallTypeSessionCountsResponse]:
+        return await self.get(
+            "/api/v2/video/stats/call_type_session_counts",
+            GetCallTypeSessionCountsResponse,
+        )
+
     @telemetry.operation_name("getstream.api.video.get_daily_digest")
     async def get_daily_digest(
         self,
