@@ -13876,6 +13876,24 @@ class EdgeResponse(DataClassJsonMixin):
 
 
 @dataclass
+class EditContentRequestPayload(DataClassJsonMixin):
+    # New text for the activity or comment, at most 10,000 characters
+    text: str = dc_field(metadata=dc_config(field_name="text"))
+    # ID of the activity or comment to edit (alternative to item_id)
+    entity_id: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="entity_id")
+    )
+    # Type of the entity. Optional: edit_activity takes only stream:feeds:v3:activity and edit_comment only stream:feeds:v3:comment, which are also the defaults
+    entity_type: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="entity_type")
+    )
+    # Reason for the edit
+    reason: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="reason")
+    )
+
+
+@dataclass
 class EgressHLSResponse(DataClassJsonMixin):
     playlist_url: str = dc_field(metadata=dc_config(field_name="playlist_url"))
     status: str = dc_field(metadata=dc_config(field_name="status"))
@@ -34193,7 +34211,7 @@ class StoriesFeedUpdatedEvent(DataClassJsonMixin):
 
 @dataclass
 class SubmitActionRequest(DataClassJsonMixin):
-    # Type of moderation action to perform. One of: mark_reviewed, delete_message, delete_activity, delete_comment, delete_reaction, delete_poll, delete_poll_option, delete_poll_answer, ban, custom, unban, restore, delete_user, delete_user_messages, unblock, block, shadow_block, unmask, kick_user, end_call, escalate, de_escalate, agent_recommendation
+    # Type of moderation action to perform. One of: mark_reviewed, delete_message, delete_activity, delete_comment, edit_activity, edit_comment, delete_reaction, delete_poll, delete_poll_option, delete_poll_answer, ban, custom, unban, restore, delete_user, delete_user_messages, unblock, block, shadow_block, unmask, kick_user, end_call, escalate, de_escalate, agent_recommendation
     action_type: str = dc_field(metadata=dc_config(field_name="action_type"))
     # UUID of the appeal to act on (required for reject_appeal, optional for other actions)
     appeal_id: Optional[str] = dc_field(
@@ -34259,6 +34277,14 @@ class SubmitActionRequest(DataClassJsonMixin):
     # Configuration for deleting all of a user's chat messages without banning them or deleting their account
     delete_user_messages: "Optional[DeleteUserMessagesRequestPayload]" = dc_field(
         default=None, metadata=dc_config(field_name="delete_user_messages")
+    )
+    # Configuration for editing the text of an activity or comment. Only text changes; author, custom data and attachments are kept.
+    edit_activity: "Optional[EditContentRequestPayload]" = dc_field(
+        default=None, metadata=dc_config(field_name="edit_activity")
+    )
+    # Configuration for editing the text of an activity or comment. Only text changes; author, custom data and attachments are kept.
+    edit_comment: "Optional[EditContentRequestPayload]" = dc_field(
+        default=None, metadata=dc_config(field_name="edit_comment")
     )
     # Configuration for escalation action
     escalate: "Optional[EscalatePayload]" = dc_field(
