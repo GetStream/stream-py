@@ -19,7 +19,7 @@ from getstream.exceptions import (
 from getstream.logging_utils import redact_json_body, redact_query
 from getstream.stream_response import StreamResponse
 from getstream.generic import T
-import httpx
+import httpx2
 from getstream.config import BaseConfig
 from getstream.version import VERSION
 from getstream.utils import NULL
@@ -40,7 +40,7 @@ import ijson
 
 # ── Connection pool defaults (CHA-2956) ──────────────────────────────
 # Defined here (not in getstream.stream) so BaseClient/AsyncBaseClient can be instantiated standalone (e.g. by sub-clients constructed directly without going through Stream/AsyncStream).
-# DEFAULT_MAX_CONNS_PER_HOST is a hard cap on in-flight requests per client (excess requests wait up to the pool timeout), and also the keep-alive pool size so connections are reused instead of re-handshaked under sustained load. Matches httpx's own default max_connections.
+# DEFAULT_MAX_CONNS_PER_HOST is a hard cap on in-flight requests per client (excess requests wait up to the pool timeout), and also the keep-alive pool size so connections are reused instead of re-handshaked under sustained load. Matches httpx2's own default max_connections.
 DEFAULT_MAX_CONNS_PER_HOST = 100
 # DEFAULT_IDLE_TIMEOUT sits below the typical 60s LB idle timeout with a 5s safety margin.
 DEFAULT_IDLE_TIMEOUT = 55.0
@@ -122,7 +122,7 @@ def _log_client_initialized(cfg, *, user_http_client: bool) -> None:
     )
 
 
-def _response_body_for_log(response: httpx.Response):
+def _response_body_for_log(response: httpx2.Response):
     """Redact a response body for the ``http.response.body`` log field.
     JSON bodies get the shallow key redaction; anything else (or anything
     that fails to parse as JSON) is passed through as text."""
@@ -182,7 +182,7 @@ def build_path(path: str, path_params: Optional[Dict[str, Any]]) -> str:
 class ResponseParserMixin:
     @with_span("parse_response")
     def _parse_response(
-        self, response: httpx.Response, data_type: Type[T]
+        self, response: httpx2.Response, data_type: Type[T]
     ) -> StreamResponse[T]:
         if response.status_code >= 399:
             raise build_api_exception(response)
@@ -275,7 +275,7 @@ class TelemetryEndpointMixin(ABC):
     def _request_params(self, query_params):
         if getattr(self, "_owns_http_client", True):
             return query_params
-        return httpx.QueryParams(self.params).merge(query_params or {})
+        return httpx2.QueryParams(self.params).merge(query_params or {})
 
 
 class BaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, ABC):
@@ -301,23 +301,23 @@ class BaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, ABC):
         )
         http_client = getattr(self, "_http_client", None)
         if http_client is not None:
-            if not isinstance(http_client, httpx.Client):
+            if not isinstance(http_client, httpx2.Client):
                 raise TypeError(
-                    f"http_client must be an httpx.Client instance, "
+                    f"http_client must be an httpx2.Client instance, "
                     f"got {type(http_client).__name__}"
                 )
             http_client.base_url = self.base_url or ""
             if self.timeout is not None:
-                http_client.timeout = httpx.Timeout(self.timeout)
+                http_client.timeout = httpx2.Timeout(self.timeout)
             self.client = http_client
             self._owns_http_client = False
         else:
-            limits = httpx.Limits(
+            limits = httpx2.Limits(
                 max_connections=self.max_conns_per_host,
                 max_keepalive_connections=self.max_conns_per_host,
                 keepalive_expiry=self.idle_timeout,
             )
-            timeout_obj = httpx.Timeout(
+            timeout_obj = httpx2.Timeout(
                 connect=self.connect_timeout,
                 read=self.timeout,
                 write=self.timeout,
@@ -325,7 +325,7 @@ class BaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, ABC):
             )
             transport = getattr(self, "_transport", None)
             if transport is not None:
-                self.client = httpx.Client(
+                self.client = httpx2.Client(
                     base_url=self.base_url or "",
                     headers={**self.headers, "Accept-Encoding": "gzip"},
                     params=self.params,
@@ -334,7 +334,7 @@ class BaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, ABC):
                     transport=transport,
                 )
             else:
-                self.client = httpx.Client(
+                self.client = httpx2.Client(
                     base_url=self.base_url or "",
                     headers={**self.headers, "Accept-Encoding": "gzip"},
                     params=self.params,
@@ -398,7 +398,7 @@ class BaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, ABC):
                     *args,
                     **call_kwargs,
                 )
-            except httpx.RequestError as err:
+            except httpx2.RequestError as err:
                 # No failed-log here: the retry loop (_request_sync) owns
                 # http.request.failed so it can log at DEBUG when retrying
                 # and ERROR only on a final failure.
@@ -655,23 +655,23 @@ class AsyncBaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, A
         )
         http_client = getattr(self, "_http_client", None)
         if http_client is not None:
-            if not isinstance(http_client, httpx.AsyncClient):
+            if not isinstance(http_client, httpx2.AsyncClient):
                 raise TypeError(
-                    f"http_client must be an httpx.AsyncClient instance, "
+                    f"http_client must be an httpx2.AsyncClient instance, "
                     f"got {type(http_client).__name__}"
                 )
             http_client.base_url = self.base_url or ""
             if self.timeout is not None:
-                http_client.timeout = httpx.Timeout(self.timeout)
+                http_client.timeout = httpx2.Timeout(self.timeout)
             self.client = http_client
             self._owns_http_client = False
         else:
-            limits = httpx.Limits(
+            limits = httpx2.Limits(
                 max_connections=self.max_conns_per_host,
                 max_keepalive_connections=self.max_conns_per_host,
                 keepalive_expiry=self.idle_timeout,
             )
-            timeout_obj = httpx.Timeout(
+            timeout_obj = httpx2.Timeout(
                 connect=self.connect_timeout,
                 read=self.timeout,
                 write=self.timeout,
@@ -679,7 +679,7 @@ class AsyncBaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, A
             )
             transport = getattr(self, "_transport", None)
             if transport is not None:
-                self.client = httpx.AsyncClient(
+                self.client = httpx2.AsyncClient(
                     base_url=self.base_url or "",
                     headers={**self.headers, "Accept-Encoding": "gzip"},
                     params=self.params,
@@ -688,7 +688,7 @@ class AsyncBaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, A
                     transport=transport,
                 )
             else:
-                self.client = httpx.AsyncClient(
+                self.client = httpx2.AsyncClient(
                     base_url=self.base_url or "",
                     headers={**self.headers, "Accept-Encoding": "gzip"},
                     params=self.params,
@@ -799,7 +799,7 @@ class AsyncBaseClient(TelemetryEndpointMixin, BaseConfig, ResponseParserMixin, A
                     *args,
                     **call_kwargs,
                 )
-            except httpx.RequestError as err:
+            except httpx2.RequestError as err:
                 # No failed-log here: the retry loop (_request_async) owns
                 # http.request.failed so it can log at DEBUG when retrying
                 # and ERROR only on a final failure.

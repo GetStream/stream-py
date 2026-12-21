@@ -1,4 +1,4 @@
-import httpx
+import httpx2
 import pytest
 
 from getstream import Stream, AsyncStream
@@ -6,11 +6,11 @@ from getstream.version import VERSION
 
 
 def _mock_transport_capture_headers(captured):
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(dict(request.headers))
-        return httpx.Response(200, json={}, request=request)
+        return httpx2.Response(200, json={}, request=request)
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 def _get_header_case_insensitive(headers_map: dict, name: str):
@@ -23,12 +23,12 @@ def _get_header_case_insensitive(headers_map: dict, name: str):
 def _attach_httpx_clients_sync(
     stream_client: Stream, captured_common, video_client, captured_video
 ):
-    stream_client.client = httpx.Client(
+    stream_client.client = httpx2.Client(
         base_url=stream_client.base_url,
         headers=stream_client.headers,
         transport=_mock_transport_capture_headers(captured_common),
     )
-    video_client.client = httpx.Client(
+    video_client.client = httpx2.Client(
         base_url=video_client.base_url,
         headers=video_client.headers,
         transport=_mock_transport_capture_headers(captured_video),
@@ -38,12 +38,12 @@ def _attach_httpx_clients_sync(
 def _attach_httpx_clients_async(
     stream_client: AsyncStream, captured_common, video_client, captured_video
 ):
-    stream_client.client = httpx.AsyncClient(
+    stream_client.client = httpx2.AsyncClient(
         base_url=stream_client.base_url,
         headers=stream_client.headers,
         transport=_mock_transport_capture_headers(captured_common),
     )
-    video_client.client = httpx.AsyncClient(
+    video_client.client = httpx2.AsyncClient(
         base_url=video_client.base_url,
         headers=video_client.headers,
         transport=_mock_transport_capture_headers(captured_video),

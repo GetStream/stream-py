@@ -1,6 +1,6 @@
 from dataclasses_json import DataClassJsonMixin, config
 from getstream.models import OwnCapability
-from httpx import Response
+from httpx2 import Response
 from datetime import timezone
 from dateutil.parser import parse as dt_parse
 from getstream.rate_limit import RateLimitInfo

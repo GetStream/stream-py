@@ -1,6 +1,6 @@
 from getstream import Stream
 from getstream.models import ChannelInput
-import httpx
+import httpx2
 
 
 def _setup_tracer():
@@ -25,14 +25,14 @@ def _setup_tracer():
 def test_chat_channel_span_name_and_endpoint():
     exporter = _setup_tracer()
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={}, request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={}, request=request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
 
     client = Stream(api_key="k", api_secret="s", base_url="http://test", timeout=1.0)
     chat = client.chat
-    chat.client = httpx.Client(base_url=chat.base_url, transport=transport)
+    chat.client = httpx2.Client(base_url=chat.base_url, transport=transport)
 
     channel = chat.channel("messaging", "123")
     channel.get_or_create(data=ChannelInput(created_by_id="user-x"))

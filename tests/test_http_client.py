@@ -5,7 +5,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import httpx
+import httpx2
 import pytest
 
 from getstream import Stream, AsyncStream
@@ -14,20 +14,20 @@ from getstream import Stream, AsyncStream
 def _mock_transport(status=200, body=None):
     body = body or {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, json=body, request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json=body, request=request)
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 def _capture_transport():
     captured = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(request)
-        return httpx.Response(200, json={}, request=request)
+        return httpx2.Response(200, json={}, request=request)
 
-    return httpx.MockTransport(handler), captured
+    return httpx2.MockTransport(handler), captured
 
 
 # ── pool defaults ────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ class TestAsyncPoolOverrides:
 class TestSubClientPoolPropagation:
     """Regression for CHA-2956 BLOCKER 1: on the DEFAULT path (no transport /
     no http_client) the sub-clients (video/chat/moderation/feeds) are what
-    issue the real API calls, so their httpx pool must reflect the configured
+    issue the real API calls, so their httpx2 pool must reflect the configured
     knobs — not the SDK defaults. They were silently falling back to 5/55
     because the intermediate generated REST clients don't forward the pool
     kwargs and ``stream`` was assigned after ``super().__init__()``.
@@ -328,8 +328,8 @@ class TestSyncTransport:
         assert not client.client.is_closed
 
     def test_custom_limits_propagated(self):
-        limits = httpx.Limits(max_connections=42, max_keepalive_connections=10)
-        transport = httpx.HTTPTransport(limits=limits)
+        limits = httpx2.Limits(max_connections=42, max_keepalive_connections=10)
+        transport = httpx2.HTTPTransport(limits=limits)
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", transport=transport
         )
@@ -339,11 +339,11 @@ class TestSyncTransport:
 
     def test_default_path_owns_and_shares_client(self):
         # On the default path (no transport/http_client) the top-level client
-        # owns the single httpx client AND shares it with sub-clients, so the
+        # owns the single httpx2 client AND shares it with sub-clients, so the
         # resolved pool config reaches the clients that issue requests.
         client = Stream(api_key="k", api_secret="s", base_url="http://test")
         assert client._owns_http_client is True
-        assert isinstance(client.client, httpx.Client)
+        assert isinstance(client.client, httpx2.Client)
         assert client._shared_client is client.client
 
 
@@ -383,7 +383,7 @@ class TestAsyncTransport:
 class TestSyncHttpClientEscapeHatch:
     def test_custom_http_client_is_used(self):
         transport, captured = _capture_transport()
-        custom = httpx.Client(transport=transport)
+        custom = httpx2.Client(transport=transport)
 
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
@@ -393,7 +393,7 @@ class TestSyncHttpClientEscapeHatch:
         assert len(captured) == 1
 
     def test_sub_clients_share_custom_http_client(self):
-        custom = httpx.Client(transport=_mock_transport())
+        custom = httpx2.Client(transport=_mock_transport())
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -401,7 +401,7 @@ class TestSyncHttpClientEscapeHatch:
         assert client.chat.client is custom
 
     def test_close_does_not_close_user_provided_client(self):
-        custom = httpx.Client(transport=_mock_transport())
+        custom = httpx2.Client(transport=_mock_transport())
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -410,7 +410,7 @@ class TestSyncHttpClientEscapeHatch:
 
     def test_user_headers_preserved(self):
         transport, captured = _capture_transport()
-        custom = httpx.Client(transport=transport, headers={"X-Custom": "val"})
+        custom = httpx2.Client(transport=transport, headers={"X-Custom": "val"})
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -422,7 +422,7 @@ class TestSyncHttpClientEscapeHatch:
 
     def test_credentials_stay_off_user_client_defaults(self):
         transport, captured = _capture_transport()
-        custom = httpx.Client(transport=transport)
+        custom = httpx2.Client(transport=transport)
         client = Stream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -442,7 +442,7 @@ class TestSyncHttpClientEscapeHatch:
 class TestAsyncHttpClientEscapeHatch:
     async def test_custom_async_client_is_used(self):
         transport = _mock_transport()
-        custom = httpx.AsyncClient(transport=transport)
+        custom = httpx2.AsyncClient(transport=transport)
         client = AsyncStream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -450,7 +450,7 @@ class TestAsyncHttpClientEscapeHatch:
 
     async def test_credentials_stay_off_user_client_defaults(self):
         transport, captured = _capture_transport()
-        custom = httpx.AsyncClient(transport=transport)
+        custom = httpx2.AsyncClient(transport=transport)
         client = AsyncStream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -462,7 +462,7 @@ class TestAsyncHttpClientEscapeHatch:
         assert "api_key" not in custom.params
 
     async def test_aclose_does_not_close_user_provided_client(self):
-        custom = httpx.AsyncClient(transport=_mock_transport())
+        custom = httpx2.AsyncClient(transport=_mock_transport())
         client = AsyncStream(
             api_key="k", api_secret="s", base_url="http://test", http_client=custom
         )
@@ -472,12 +472,12 @@ class TestAsyncHttpClientEscapeHatch:
 
 class TestSyncHttpClientEscapeHatchKnobs:
     def test_pool_knobs_ignored_when_http_client_provided(self):
-        custom_limits = httpx.Limits(
+        custom_limits = httpx2.Limits(
             max_connections=99,
             max_keepalive_connections=99,
             keepalive_expiry=99.0,
         )
-        custom = httpx.Client(transport=httpx.HTTPTransport(limits=custom_limits))
+        custom = httpx2.Client(transport=httpx2.HTTPTransport(limits=custom_limits))
         client = Stream(
             api_key="k",
             api_secret="s",
@@ -498,13 +498,13 @@ class TestSyncHttpClientEscapeHatchKnobs:
 @pytest.mark.asyncio
 class TestAsyncHttpClientEscapeHatchKnobs:
     async def test_pool_knobs_ignored_when_http_client_provided(self):
-        custom_limits = httpx.Limits(
+        custom_limits = httpx2.Limits(
             max_connections=99,
             max_keepalive_connections=99,
             keepalive_expiry=99.0,
         )
-        custom = httpx.AsyncClient(
-            transport=httpx.AsyncHTTPTransport(limits=custom_limits),
+        custom = httpx2.AsyncClient(
+            transport=httpx2.AsyncHTTPTransport(limits=custom_limits),
         )
         client = AsyncStream(
             api_key="k",
@@ -574,7 +574,7 @@ class TestSyncInfoLog:
         assert getattr(r, "stream.client.request_timeout_seconds") == 9.0
 
     def test_info_log_when_user_http_client_provided(self, caplog):
-        custom = httpx.Client(transport=_mock_transport())
+        custom = httpx2.Client(transport=_mock_transport())
         with caplog.at_level(logging.INFO, logger="getstream"):
             Stream(
                 api_key="k",
@@ -641,11 +641,11 @@ class TestSyncAsyncParity:
 def _timeout_capture_transport():
     observed = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         observed["timeout"] = request.extensions.get("timeout")
-        return httpx.Response(200, json={}, request=request)
+        return httpx2.Response(200, json={}, request=request)
 
-    return httpx.MockTransport(handler), observed
+    return httpx2.MockTransport(handler), observed
 
 
 class TestSyncPerCallTimeoutOverride:
@@ -658,7 +658,7 @@ class TestSyncPerCallTimeoutOverride:
             transport=transport,
             request_timeout=30.0,
         )
-        client.get("/app", timeout=httpx.Timeout(2.5))
+        client.get("/app", timeout=httpx2.Timeout(2.5))
         assert observed["timeout"]["read"] == 2.5
         assert observed["timeout"]["connect"] == 2.5
 
@@ -674,7 +674,7 @@ class TestAsyncPerCallTimeoutOverride:
             transport=transport,
             request_timeout=30.0,
         )
-        await client.get("/app", timeout=httpx.Timeout(2.5))
+        await client.get("/app", timeout=httpx2.Timeout(2.5))
         assert observed["timeout"]["read"] == 2.5
         assert observed["timeout"]["connect"] == 2.5
         await client.aclose()
@@ -821,11 +821,11 @@ class TestValidation:
                 api_secret="s",
                 base_url="http://test",
                 transport=_mock_transport(),
-                http_client=httpx.Client(),
+                http_client=httpx2.Client(),
             )
 
     def test_wrong_type_raises_type_error(self):
-        with pytest.raises(TypeError, match="httpx.Client"):
+        with pytest.raises(TypeError, match="httpx2.Client"):
             Stream(
                 api_key="k",
                 api_secret="s",
@@ -834,19 +834,19 @@ class TestValidation:
             )
 
     def test_async_client_on_sync_raises_type_error(self):
-        with pytest.raises(TypeError, match="httpx.Client"):
+        with pytest.raises(TypeError, match="httpx2.Client"):
             Stream(
                 api_key="k",
                 api_secret="s",
                 base_url="http://test",
-                http_client=httpx.AsyncClient(),
+                http_client=httpx2.AsyncClient(),
             )
 
     def test_sync_client_on_async_raises_type_error(self):
-        with pytest.raises(TypeError, match="httpx.AsyncClient"):
+        with pytest.raises(TypeError, match="httpx2.AsyncClient"):
             AsyncStream(
                 api_key="k",
                 api_secret="s",
                 base_url="http://test",
-                http_client=httpx.Client(),
+                http_client=httpx2.Client(),
             )

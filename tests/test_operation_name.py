@@ -7,7 +7,7 @@ def test_operation_name_decorator_sets_span_name():
     )
     from getstream.common.telemetry import operation_name
     from getstream.base import BaseClient
-    import httpx
+    import httpx2
 
     exporter = InMemorySpanExporter()
     provider = trace.get_tracer_provider()
@@ -23,12 +23,12 @@ def test_operation_name_decorator_sets_span_name():
         def do(self):
             return self.get("/ping")
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={}, request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={}, request=request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     c = Dummy(api_key="k", base_url="http://t", token="t", timeout=1.0)
-    c.client = httpx.Client(base_url=c.base_url, transport=transport)
+    c.client = httpx2.Client(base_url=c.base_url, transport=transport)
     c.do()
 
     spans = exporter.get_finished_spans()

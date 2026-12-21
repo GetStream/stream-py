@@ -169,7 +169,7 @@ client = Stream(
 )
 ```
 
-The same settings can be set with the `STREAM_MAX_CONNS_PER_HOST`, `STREAM_IDLE_TIMEOUT`, `STREAM_CONNECT_TIMEOUT` and `STREAM_REQUEST_TIMEOUT` environment variables. For full control, pass your own `httpx.Client` (or `httpx.AsyncClient`) as `http_client=`; the settings above are then ignored and your client's configuration is used as-is.
+The same settings can be set with the `STREAM_MAX_CONNS_PER_HOST`, `STREAM_IDLE_TIMEOUT`, `STREAM_CONNECT_TIMEOUT` and `STREAM_REQUEST_TIMEOUT` environment variables. For full control, pass your own `httpx2.Client` (or `httpx2.AsyncClient`) as `http_client=`; the settings above are then ignored and your client's configuration is used as-is.
 
 ### Logging
 
@@ -234,7 +234,7 @@ We use [uv](https://github.com/astral-sh/uv) to manage dependencies and run test
 ### 🚀 Quick Start
 
 **Prerequisites:**
-- Python 3.10+ (recommended: 3.12.2)
+- Python 3.11+ (recommended: 3.12.2)
 - [uv](https://github.com/astral-sh/uv) package manager
 - [rustup](https://rustup.rs) and a C compiler (macOS: `xcode-select --install`;
   Debian/Ubuntu: `apt install build-essential`): `uv sync --all-extras` compiles

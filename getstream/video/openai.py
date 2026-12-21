@@ -100,7 +100,7 @@ def get_openai_realtime_client(openai_api_key: str, base_url: str):
 
 
 def patched_connection_manager_prepare_url(self):
-    import httpx
+    import httpx2
 
     # Get the client attribute, which might have a different name in different versions
     client_attr = None
@@ -123,7 +123,7 @@ def patched_connection_manager_prepare_url(self):
             "The OpenAI SDK structure may have changed."
         )
 
-    return httpx.URL(client.websocket_base_url)
+    return httpx2.URL(client.websocket_base_url)
 
 
 async def patched_recv(self):

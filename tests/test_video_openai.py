@@ -84,7 +84,7 @@ class TestOpenAIPatching:
 
     def test_patched_connection_manager_prepare_url(self):
         """Test that patched_connection_manager_prepare_url correctly prepares the URL."""
-        import httpx
+        import httpx2
 
         # Create a mock connection manager
         mock_connection_manager = MagicMock()
@@ -102,7 +102,7 @@ class TestOpenAIPatching:
         result = patched_connection_manager_prepare_url(mock_connection_manager)
 
         # Check the result
-        assert isinstance(result, httpx.URL)
+        assert isinstance(result, httpx2.URL)
         assert str(result) == "wss://example.com/video/connect_agent"
 
     @pytest.mark.asyncio

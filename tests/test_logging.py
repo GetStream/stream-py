@@ -1,6 +1,6 @@
 import logging
 
-import httpx
+import httpx2
 import pytest
 
 from getstream import AsyncStream, Stream
@@ -13,7 +13,7 @@ def make_client(handler, caplog, **kwargs):
     return Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         logger=logger,
         **kwargs,
     )
@@ -25,14 +25,14 @@ def make_async_client(handler, caplog, **kwargs):
     return AsyncStream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         logger=logger,
         **kwargs,
     )
 
 
 def ok(_request):
-    return httpx.Response(200, json={"ok": True})
+    return httpx2.Response(200, json={"ok": True})
 
 
 def records_named(caplog, name):
@@ -61,7 +61,7 @@ def test_sent_and_received_on_success(caplog):
 
 def test_error_status_is_received_not_failed(caplog):
     client = make_client(
-        lambda _r: httpx.Response(500, json={"code": 1, "message": "boom"}), caplog
+        lambda _r: httpx2.Response(500, json={"code": 1, "message": "boom"}), caplog
     )
     with pytest.raises(Exception):
         client.get("/api/v2/app")
@@ -71,7 +71,7 @@ def test_error_status_is_received_not_failed(caplog):
 
 def test_transport_failure_emits_failed(caplog):
     def boom(_request):
-        raise httpx.ConnectError("reset")
+        raise httpx2.ConnectError("reset")
 
     client = make_client(boom, caplog)
     with pytest.raises(Exception):
@@ -91,7 +91,7 @@ def test_transport_failure_emits_failed(caplog):
 def test_no_logger_no_output(caplog):
     caplog.set_level(logging.DEBUG)
     client = Stream(
-        api_key="key", api_secret="secret", transport=httpx.MockTransport(ok)
+        api_key="key", api_secret="secret", transport=httpx2.MockTransport(ok)
     )
     client.get("/api/v2/app")
     assert not [r for r in caplog.records if r.name.startswith("test.")]
