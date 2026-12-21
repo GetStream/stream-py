@@ -6901,6 +6901,9 @@ class CallTranscription(DataClassJsonMixin):
     language: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="language")
     )
+    model: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="model")
+    )
     translated: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="translated")
     )
@@ -7059,6 +7062,26 @@ class CallTypeRuleParameters(DataClassJsonMixin):
     call_type: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="call_type")
     )
+
+
+@dataclass
+class CallTypeSessionCounts(DataClassJsonMixin):
+    # Sessions that look like a broadcast: at least one publisher, at least three participants, and no more publishers than half of the participants
+    broadcast_like_sessions: int = dc_field(
+        metadata=dc_config(field_name="broadcast_like_sessions")
+    )
+    # The call type name
+    call_type: str = dc_field(metadata=dc_config(field_name="call_type"))
+    # Number of UTC days in the window with at least one session
+    days_with_sessions: int = dc_field(
+        metadata=dc_config(field_name="days_with_sessions")
+    )
+    # Sessions of the busiest single UTC day in the window
+    max_daily_sessions: int = dc_field(
+        metadata=dc_config(field_name="max_daily_sessions")
+    )
+    # Call sessions that ended in the window
+    sessions: int = dc_field(metadata=dc_config(field_name="sessions"))
 
 
 @dataclass
@@ -17698,6 +17721,21 @@ class GetCallTypeResponse(DataClassJsonMixin):
     )
     external_storage: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="external_storage")
+    )
+
+
+@dataclass
+class GetCallTypeSessionCountsResponse(DataClassJsonMixin):
+    # How many days of the window have been counted. Counts run once a day after the day closes, so 0 means no counts yet and a call type's zeros only mean no sessions for the days counted
+    counted_days: int = dc_field(metadata=dc_config(field_name="counted_days"))
+    duration: str = dc_field(metadata=dc_config(field_name="duration"))
+    # First UTC day of the window, YYYY-MM-DD
+    first_day: str = dc_field(metadata=dc_config(field_name="first_day"))
+    # Last UTC day of the window (yesterday), YYYY-MM-DD
+    last_day: str = dc_field(metadata=dc_config(field_name="last_day"))
+    # Every call type of the app, built-in ones included, plus any other call type with sessions in the window. Sorted by sessions, most first
+    call_types: "List[CallTypeSessionCounts]" = dc_field(
+        metadata=dc_config(field_name="call_types")
     )
 
 
