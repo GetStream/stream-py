@@ -42,7 +42,7 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 httpx2 verifies TLS certificates with the certificate store of the operating system. httpx used the `certifi` bundle. Make sure that the system where your code runs has a certificate store, for example the `ca-certificates` package in a container image.
 
-To use the `certifi` bundle, give your own client. The SDK then does not apply its connection and timeout settings to the client.
+To use the `certifi` bundle, give your own client. The SDK then does not apply its connection pool and connect timeout settings to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default).
 
 ```python
 import ssl
