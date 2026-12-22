@@ -7,3 +7,4 @@ pub fn repr<'py, T: IntoPyObject<'py>>(py: Python<'py>, value: T) -> PyResult<St
     Ok(value.into_bound_py_any(py)?.repr()?.to_string())
 }
 // PLA-421: temporary change 1 to trigger a CodeQL scan.
+// PLA-421: temporary change, scan on the self-hosted runner.
