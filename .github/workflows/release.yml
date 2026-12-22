@@ -49,7 +49,7 @@ jobs:
           private-key: ${{ secrets.SDK_BOT_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           token: ${{ steps.app.outputs.token || github.token }}
           config-file: release-please-config.json
@@ -192,7 +192,7 @@ jobs:
       rtc_release_created: ${{ steps.release.outputs['getstream-rtc--release_created'] }}
       rtc_tag_name: ${{ steps.release.outputs['getstream-rtc--tag_name'] }}
     steps:
-      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
         with:
           config-file: release-please-config.json
@@ -302,7 +302,7 @@ jobs:
       # A PEP 740 attestation per wheel, signed with this job's OIDC identity. uv publish
       # uploads only the files it is given, so the attestations are passed with the wheels.
       - name: Generate attestations
-        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+        uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
           paths: ${{ steps.wheel.outputs.wheel-dir }}/*.whl
 
@@ -405,7 +405,7 @@ jobs:
       # A PEP 740 attestation per file in dist/, signed with this job's OIDC identity.
       # uv publish uploads them with the distributions.
       - name: Generate attestations
-        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+        uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
 
       - name: Publish to PyPI (Trusted Publishing)
         run: uv publish
