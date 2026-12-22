@@ -6,3 +6,4 @@ use pyo3::prelude::*;
 pub fn repr<'py, T: IntoPyObject<'py>>(py: Python<'py>, value: T) -> PyResult<String> {
     Ok(value.into_bound_py_any(py)?.repr()?.to_string())
 }
+// PLA-421: temporary change to trigger a CodeQL scan.
