@@ -71,7 +71,7 @@ verify = ssl.create_default_context(cafile=certifi.where())
 client = Stream(api_key, api_secret, http_client=httpx2.Client(verify=verify))
 ```
 
-Set `verify=` to an `ssl.SSLContext`, as in the example. If you set `verify=` to a path, for example `verify=certifi.where()`, or if you set `cert=`, httpx2 shows `HTTPXDeprecationWarning`. httpx showed a `DeprecationWarning` for these arguments. Python does not show this warning by default. `HTTPXDeprecationWarning` is a subclass of `UserWarning`, so Python shows it. If you run Python with `-W error`, the warning becomes an exception.
+Set `verify=` to an `ssl.SSLContext`, as in the example. If you set `verify=` to a path and also set `cert=`, httpx2 raises `TypeError`. httpx accepted these two arguments together. To use a client certificate, call `load_cert_chain()` on the `ssl.SSLContext`.
 
 ## Python version
 
