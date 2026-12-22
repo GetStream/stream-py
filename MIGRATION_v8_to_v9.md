@@ -32,15 +32,32 @@ Tools that patch or instrument httpx do not see the requests of the SDK. Example
 
 ## Logger name
 
-httpx2 writes its log records to the logger `httpx2`. It does not write to the logger `httpx`. If you set the level of the `httpx` logger, set it for `httpx2` too.
+httpx2 writes its log records to the logger `httpx2`. Its transport library httpcore2 writes to the logger `httpcore2`. They do not write to the loggers `httpx` and `httpcore`. If you set the level of the `httpx` or `httpcore` logger, set it for `httpx2` or `httpcore2` too.
 
 ```python
 logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpcore2").setLevel(logging.WARNING)
 ```
+
+## Proxy settings
+
+httpx2 reads the `NO_PROXY` environment variable in a different way:
+
+- An entry such as `*.example.com` matches the subdomains of `example.com`. httpx did not match this entry.
+- An entry can be a CIDR range, for example `192.168.0.0/16`, or an IPv6 address in brackets, for example `[::1]`.
+- httpx2 ignores an entry that it cannot parse. httpx raised `httpx.InvalidURL`.
+
+Thus, some requests that went through the proxy with v8 can go directly to the host with v9. Examine your `NO_PROXY` value.
 
 ## TLS certificates
 
 httpx2 verifies TLS certificates with the certificate store of the operating system. httpx used the `certifi` bundle. Make sure that your system has a certificate store. For example, install the `ca-certificates` package in a container image.
+
+If you set the environment variable `SSL_CERT_FILE` or `SSL_CERT_DIR`, httpx2 uses the certificates from that file or directory. It does not use the certificate store of the operating system. You can use these variables to change the certificates without your own client.
+
+```bash
+export SSL_CERT_FILE=/path/to/ca-bundle.pem
+```
 
 To use the `certifi` bundle, set your own client as `http_client=`. The SDK then does not apply the settings for the connection pool and the connect timeout to the client. It sets the timeout of the client to `request_timeout` (30 seconds by default). `certifi` is not a dependency of `getstream`. Install `certifi` with this command: `pip install certifi`.
 
@@ -53,6 +70,8 @@ import httpx2
 verify = ssl.create_default_context(cafile=certifi.where())
 client = Stream(api_key, api_secret, http_client=httpx2.Client(verify=verify))
 ```
+
+Set `verify=` to an `ssl.SSLContext`, as in the example. If you set `verify=` to a path, for example `verify=certifi.where()`, or if you set `cert=`, httpx2 shows `HTTPXDeprecationWarning`. httpx showed a `DeprecationWarning` for these arguments. Python does not show this warning by default. `HTTPXDeprecationWarning` is a subclass of `UserWarning`, so Python shows it. If you run Python with `-W error`, the warning becomes an exception.
 
 ## Python version
 
