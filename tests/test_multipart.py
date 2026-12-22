@@ -3,7 +3,7 @@ the file part, other fields become JSON form values."""
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 from getstream import AsyncStream, Stream
@@ -11,18 +11,18 @@ from getstream.models import ImageSize, OnlyUserID
 
 
 def _capture_transport():
-    captured: list[httpx.Request] = []
+    captured: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             201, json={"file": "https://cdn/x.png", "duration": "1ms"}, request=request
         )
 
-    return httpx.MockTransport(handler), captured
+    return httpx2.MockTransport(handler), captured
 
 
-def _assert_image_form(request: httpx.Request, file_name: str):
+def _assert_image_form(request: httpx2.Request, file_name: str):
     assert request.headers["content-type"].startswith("multipart/form-data")
     body = request.read()
     assert f'name="file"; filename="{file_name}"'.encode() in body

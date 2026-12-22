@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
-import httpx
+import httpx2
 
 
 @dataclass(frozen=True)
@@ -11,7 +11,7 @@ class RateLimitInfo:
     reset: datetime
 
 
-def extract_rate_limit(response: httpx.Response) -> Optional[RateLimitInfo]:
+def extract_rate_limit(response: httpx2.Response) -> Optional[RateLimitInfo]:
     def get_first_nonempty_value(header: str) -> Any:
         return next(v.strip() for v in header.split(",") if v.strip())
 

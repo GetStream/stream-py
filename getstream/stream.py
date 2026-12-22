@@ -7,7 +7,7 @@ import time
 from typing import List, Optional
 from uuid import uuid4
 
-import httpx
+import httpx2
 import jwt
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -129,8 +129,8 @@ class BaseStream:
             timeout: HTTP request timeout in seconds; must be > 0. Kept as a backward-compat alias for ``request_timeout``.
             base_url: API base URL. Falls back to ``STREAM_BASE_URL`` then to the SDK default.
             user_agent: Optional custom ``User-Agent`` string.
-            transport: Optional ``httpx`` transport. Mutually exclusive with ``http_client``.
-            http_client: Optional pre-built ``httpx`` client. Mutually exclusive with ``transport``. When provided, sub-clients (video/chat/moderation) reuse it instead of opening their own.
+            transport: Optional ``httpx2`` transport. Mutually exclusive with ``http_client``.
+            http_client: Optional pre-built ``httpx2`` client. Mutually exclusive with ``transport``. When provided, sub-clients (video/chat/moderation) reuse it instead of opening their own.
             token: Pre-minted user JWT. Mutually exclusive with ``api_secret``.
             request_timeout: Default per-request timeout in seconds. Default 30.0. Replaces the older ``timeout`` kwarg; ``timeout`` is kept as an alias for backward compatibility.
             max_conns_per_host: Max concurrent TCP connections per host, i.e. max in-flight requests for this client; also the number of idle keep-alive connections kept for reuse. Default 100. Ignored when ``http_client`` is set.
@@ -272,10 +272,10 @@ class BaseStream:
         return self._api_secret is not None
 
     def _apply_shared_client(self, sub_client):
-        """Replace a sub-client's auto-created httpx client with the shared
+        """Replace a sub-client's auto-created httpx2 client with the shared
         one built from user-provided transport/http_client config."""
         if self._shared_client is not None:
-            if isinstance(sub_client.client, httpx.Client):
+            if isinstance(sub_client.client, httpx2.Client):
                 sub_client.client.close()
             sub_client.client = self._shared_client
             sub_client._owns_http_client = False

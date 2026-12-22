@@ -18,18 +18,17 @@ authors = [
     { name = "sachaarbonel", email = "sacha.arbonel@hotmail.fr" },
     { name = "tbarbugli", email = "tbarbugli@gmail.com" },
 ]
-requires-python = ">=3.10,<4.0.0"
+requires-python = ">=3.11,<4.0.0"
 readme = "README.md"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "httpx>=0.28.1",
+    "httpx2>=2.15,<3",
     "pyjwt>=2.15.0,<3",
     "dataclasses-json>=0.6.0,<0.7",
     "marshmallow>=3.21.0,<4",
@@ -39,16 +38,15 @@ dependencies = [
     "pyee>=13.0.0",
     "ijson>=3.4.0",
     "protobuf>=6.31.1",
-    # Not imported directly: httpx pulls these in. The floors keep installs past
-    # GHSA-6q48-6c7w-9gw2 (certifi: compromised emSign CA) and
-    # GHSA-82r6-8w77-94w6 (anyio: TLS host name spoofing).
-    "certifi>=2026.10.18",
+    # The SDK does not import anyio. httpx2 needs it. With this minimum version,
+    # the installer does not install an anyio release that has
+    # GHSA-82r6-8w77-94w6 (spoofing of TLS host names).
     "anyio>=4.14.2",
 ]
 
 [project.optional-dependencies]
 openai-realtime = [
-  "openai[realtime]>=1.93.0",
+  "openai[realtime]>=3.0.0",
 ]
 webrtc = [
     "getstream-rtc>=0.1.0,<0.2",
@@ -57,6 +55,10 @@ webrtc = [
     "numpy>=2.2.6,<2.3 ; python_version < '3.14'",
     "numpy>=2.3.2,<2.4 ; python_version >= '3.14'",
     "twirp",
+    # The SDK does not import certifi. twirp needs it through requests. With
+    # this minimum version, the installer does not install a certifi release
+    # that has GHSA-6q48-6c7w-9gw2 (a compromised emSign CA).
+    "certifi>=2026.10.18",
     "protobuf>=4.25.1",
     "python-dateutil>=2.8.2",
     "numpy>=2.2.6",

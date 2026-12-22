@@ -20,7 +20,7 @@ import warnings
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-import httpx
+import httpx2
 import pytest
 
 from getstream.exceptions import (
@@ -49,16 +49,16 @@ def _make_response(
     body: Optional[dict] = None,
     headers: Optional[dict] = None,
     raw_text: Optional[str] = None,
-) -> httpx.Response:
-    """Build an ``httpx.Response`` with no real network round-trip."""
+) -> httpx2.Response:
+    """Build an ``httpx2.Response`` with no real network round-trip."""
     if raw_text is not None:
         content: bytes = raw_text.encode("utf-8")
     elif body is not None:
         content = json.dumps(body).encode("utf-8")
     else:
         content = b""
-    request = httpx.Request("GET", "https://example.invalid/test")
-    return httpx.Response(
+    request = httpx2.Request("GET", "https://example.invalid/test")
+    return httpx2.Response(
         status_code=status_code,
         content=content,
         headers=headers or {},
@@ -291,31 +291,31 @@ def test_retry_after_exposed_only_on_rate_limit_subclass():
 # ── Transport-error wrapping (§6.1, §6.4) ─────────────────────────────
 
 
-def _request() -> httpx.Request:
-    return httpx.Request("GET", "https://example.invalid/test")
+def _request() -> httpx2.Request:
+    return httpx2.Request("GET", "https://example.invalid/test")
 
 
 def test_classify_timeout():
-    err = httpx.ReadTimeout("timed out", request=_request())
+    err = httpx2.ReadTimeout("timed out", request=_request())
     assert classify_transport_error(err) == TRANSPORT_ERROR_TIMEOUT
 
 
 def test_classify_tls_via_cause_chain():
     inner = ssl.SSLError("handshake failed")
-    outer = httpx.ConnectError("ssl wrapper", request=_request())
+    outer = httpx2.ConnectError("ssl wrapper", request=_request())
     outer.__cause__ = inner
     assert classify_transport_error(outer) == TRANSPORT_ERROR_TLS_HANDSHAKE_FAILED
 
 
 def test_classify_dns_via_cause_chain():
     inner = socket.gaierror("name or service not known")
-    outer = httpx.ConnectError("dns wrapper", request=_request())
+    outer = httpx2.ConnectError("dns wrapper", request=_request())
     outer.__cause__ = inner
     assert classify_transport_error(outer) == TRANSPORT_ERROR_DNS_FAILURE
 
 
 def test_classify_connection_reset_default():
-    outer = httpx.ConnectError("connection refused", request=_request())
+    outer = httpx2.ConnectError("connection refused", request=_request())
     assert classify_transport_error(outer) == TRANSPORT_ERROR_CONNECTION_RESET
 
 
@@ -327,7 +327,7 @@ def test_classify_unknown_for_non_transport_error():
 
 
 def test_wrap_transport_error_builds_exception_class():
-    err = httpx.ConnectTimeout("timed out", request=_request())
+    err = httpx2.ConnectTimeout("timed out", request=_request())
     wrapped = wrap_transport_error(err)
     assert isinstance(wrapped, StreamTransportException)
     assert wrapped.error_type == TRANSPORT_ERROR_TIMEOUT
@@ -335,8 +335,8 @@ def test_wrap_transport_error_builds_exception_class():
 
 def test_transport_exception_cause_chain_preserved():
     """``raise StreamTransportException(...) from err`` must keep the
-    underlying httpx error on ``__cause__`` per spec §6.4."""
-    err = httpx.ConnectError("refused", request=_request())
+    underlying httpx2 error on ``__cause__`` per spec §6.4."""
+    err = httpx2.ConnectError("refused", request=_request())
     try:
         raise wrap_transport_error(err) from err
     except StreamTransportException as caught:
@@ -346,7 +346,7 @@ def test_transport_exception_cause_chain_preserved():
 
 def _closed_port() -> int:
     """Bind a loopback socket, close it, and return the now-closed port.
-    Connecting to it triggers a real ``httpx.ConnectError``."""
+    Connecting to it triggers a real ``httpx2.ConnectError``."""
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
@@ -355,7 +355,7 @@ def _closed_port() -> int:
 
 
 def test_transport_wrapping_sync_connection_refused(monkeypatch):
-    """End-to-end: a real ``httpx.ConnectError`` (loopback port closed) is
+    """End-to-end: a real ``httpx2.ConnectError`` (loopback port closed) is
     re-raised by the SDK as ``StreamTransportException`` with the original
     on ``__cause__``."""
     from getstream import Stream
@@ -374,14 +374,14 @@ def test_transport_wrapping_sync_connection_refused(monkeypatch):
             TRANSPORT_ERROR_CONNECTION_RESET,
             TRANSPORT_ERROR_UNKNOWN,
         }
-        assert isinstance(info.value.__cause__, httpx.ConnectError)
+        assert isinstance(info.value.__cause__, httpx2.ConnectError)
     finally:
         client.close()
 
 
 async def test_transport_wrapping_async_read_timeout(httpserver, monkeypatch):
     """A real local server that delays the response longer than the client
-    read-timeout triggers ``httpx.ReadTimeout``, wrapped by the SDK as
+    read-timeout triggers ``httpx2.ReadTimeout``, wrapped by the SDK as
     ``StreamTransportException`` with ``error_type='timeout'``."""
     import time
 
@@ -408,7 +408,7 @@ async def test_transport_wrapping_async_read_timeout(httpserver, monkeypatch):
             await client.get_app()
         assert info.value.error_type == TRANSPORT_ERROR_TIMEOUT
         assert isinstance(
-            info.value.__cause__, (httpx.ReadTimeout, httpx.TimeoutException)
+            info.value.__cause__, (httpx2.ReadTimeout, httpx2.TimeoutException)
         )
     finally:
         await client.aclose()

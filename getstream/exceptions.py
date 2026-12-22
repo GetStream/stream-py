@@ -16,7 +16,7 @@ import ssl
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional, Tuple
 
-import httpx
+import httpx2
 
 from getstream.models import APIError
 from getstream.rate_limit import RateLimitInfo, extract_rate_limit
@@ -45,7 +45,7 @@ class StreamApiException(StreamException):
 
     def __init__(
         self,
-        response: Optional[httpx.Response] = None,
+        response: Optional[httpx2.Response] = None,
         *,
         status_code: Optional[int] = None,
         code: int = 0,
@@ -110,7 +110,7 @@ class StreamRateLimitException(StreamApiException):
 
     def __init__(
         self,
-        response: Optional[httpx.Response] = None,
+        response: Optional[httpx2.Response] = None,
         *,
         retry_after: Optional[timedelta] = None,
         **kwargs: Any,
@@ -124,7 +124,7 @@ class StreamRateLimitException(StreamApiException):
 class StreamTransportException(StreamException):
     """Network-layer failure: connection reset, timeout, TLS, DNS, etc.
 
-    No HTTP response was received. ``__cause__`` carries the original httpx
+    No HTTP response was received. ``__cause__`` carries the original httpx2
     exception.
     """
 
@@ -157,9 +157,9 @@ class StreamTaskException(StreamException):
 
 
 def _fields_from_response(
-    response: httpx.Response,
+    response: httpx2.Response,
 ) -> Tuple[Dict[str, Any], Optional[BaseException]]:
-    """Pull the APIError envelope fields out of an httpx response.
+    """Pull the APIError envelope fields out of an httpx2 response.
 
     Returns ``(fields, parse_error)``; ``parse_error`` is None when the body
     parsed cleanly or was empty.
@@ -269,8 +269,8 @@ def parse_retry_after(
     return delta
 
 
-def build_api_exception(response: httpx.Response) -> StreamApiException:
-    """Build the right ``StreamApiException`` subclass from an httpx response.
+def build_api_exception(response: httpx2.Response) -> StreamApiException:
+    """Build the right ``StreamApiException`` subclass from an httpx2 response.
 
     Returns ``StreamRateLimitException`` for 429, else base
     ``StreamApiException``. ``__cause__`` is set when the body could not be
@@ -282,11 +282,11 @@ def build_api_exception(response: httpx.Response) -> StreamApiException:
 
 
 def classify_transport_error(exc: BaseException) -> str:
-    """Map an httpx transport exception to the ``error_type`` enum: ``timeout``,
+    """Map an httpx2 transport exception to the ``error_type`` enum: ``timeout``,
     ``tls_handshake_failed``, ``dns_failure``, ``connection_reset``, or
     ``unknown``.
     """
-    if isinstance(exc, httpx.TimeoutException):
+    if isinstance(exc, httpx2.TimeoutException):
         return TRANSPORT_ERROR_TIMEOUT
 
     seen: set = set()
@@ -299,13 +299,13 @@ def classify_transport_error(exc: BaseException) -> str:
             return TRANSPORT_ERROR_DNS_FAILURE
         cur = cur.__cause__ or cur.__context__
 
-    if isinstance(exc, (httpx.NetworkError, httpx.TransportError)):
+    if isinstance(exc, (httpx2.NetworkError, httpx2.TransportError)):
         return TRANSPORT_ERROR_CONNECTION_RESET
     return TRANSPORT_ERROR_UNKNOWN
 
 
-def wrap_transport_error(exc: httpx.RequestError) -> StreamTransportException:
-    """Build a ``StreamTransportException`` from an httpx ``RequestError``.
+def wrap_transport_error(exc: httpx2.RequestError) -> StreamTransportException:
+    """Build a ``StreamTransportException`` from an httpx2 ``RequestError``.
 
     Callers must use ``raise ... from exc`` to set ``__cause__``.
     """

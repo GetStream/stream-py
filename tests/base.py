@@ -2,7 +2,7 @@ import functools
 import time
 from abc import ABC
 
-import httpx
+import httpx2
 
 from getstream import Stream
 from getstream.base import StreamAPIException
@@ -49,7 +49,9 @@ def wait_for_task(client, task_id, timeout_ms=10000, poll_interval_ms=1000):
 
 def _is_transient_error(exc: Exception) -> bool:
     """Check if an exception is a transient infrastructure error worth retrying."""
-    if isinstance(exc, (httpx.ReadTimeout, httpx.ConnectTimeout, httpx.ConnectError)):
+    if isinstance(
+        exc, (httpx2.ReadTimeout, httpx2.ConnectTimeout, httpx2.ConnectError)
+    ):
         return True
     if isinstance(exc, StreamAPIException):
         body = ""

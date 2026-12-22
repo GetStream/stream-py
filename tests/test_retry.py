@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-import httpx
+import httpx2
 import pytest
 
 from getstream import AsyncStream, RetryConfig, Stream
@@ -31,7 +31,7 @@ class Counter:
         self.responses = responses
         self.calls = 0
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         step = self.responses[self.calls]
         self.calls += 1
         if isinstance(step, Exception):
@@ -45,7 +45,7 @@ def sync_client(counter, retry=None, monkeypatch=None):
     return Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=retry,
     )
 
@@ -60,7 +60,7 @@ def async_client(counter, retry=None, monkeypatch=None):
     return AsyncStream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=retry,
     )
 
@@ -76,7 +76,7 @@ def test_disabled_by_default_single_attempt(monkeypatch, caplog):
 
     caplog.set_level(logging.DEBUG, logger="getstream")
     counter = Counter(
-        [httpx.Response(429, headers={"Retry-After": "1"}, json=rate_limited_body())]
+        [httpx2.Response(429, headers={"Retry-After": "1"}, json=rate_limited_body())]
     )
     client = sync_client(counter, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
@@ -95,14 +95,14 @@ def test_enabled_get_retries_429_then_succeeds(monkeypatch, caplog):
     caplog.set_level(logging.DEBUG, logger="test.retry.sync")
     counter = Counter(
         [
-            httpx.Response(429, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(429, json=rate_limited_body()),
+            httpx2.Response(200, json={}),
         ]
     )
     client = Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=ENABLED,
         logger=logger,
     )
@@ -118,7 +118,7 @@ def test_enabled_get_retries_429_then_succeeds(monkeypatch, caplog):
 
 
 def test_enabled_post_never_retried(monkeypatch):
-    counter = Counter([httpx.Response(429, json=rate_limited_body())])
+    counter = Counter([httpx2.Response(429, json=rate_limited_body())])
     client = sync_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         client.post("/api/v2/x", json={})
@@ -129,7 +129,9 @@ def test_unrecoverable_never_retried(monkeypatch, caplog):
     import logging
 
     caplog.set_level(logging.DEBUG, logger="getstream")
-    counter = Counter([httpx.Response(429, json=rate_limited_body(unrecoverable=True))])
+    counter = Counter(
+        [httpx2.Response(429, json=rate_limited_body(unrecoverable=True))]
+    )
     client = sync_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         client.get("/api/v2/app")
@@ -146,14 +148,14 @@ def test_transport_error_retried(monkeypatch, caplog):
     caplog.set_level(logging.DEBUG, logger="test.retry.sync.transport")
     counter = Counter(
         [
-            httpx.ConnectError("reset"),
-            httpx.Response(200, json={}),
+            httpx2.ConnectError("reset"),
+            httpx2.Response(200, json={}),
         ]
     )
     client = Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=ENABLED,
         logger=logger,
     )
@@ -171,7 +173,7 @@ def test_exhaustion_surfaces_last_error(monkeypatch, caplog):
     import logging
 
     caplog.set_level(logging.DEBUG, logger="getstream")
-    counter = Counter([httpx.Response(429, json=rate_limited_body())] * 3)
+    counter = Counter([httpx2.Response(429, json=rate_limited_body())] * 3)
     client = sync_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         client.get("/api/v2/app")
@@ -190,11 +192,11 @@ def test_transport_exhaustion_logs_final_error(monkeypatch, caplog):
 
     logger = logging.getLogger("test.retry.sync.exhaust")
     caplog.set_level(logging.DEBUG, logger="test.retry.sync.exhaust")
-    counter = Counter([httpx.ConnectError("reset")] * 3)
+    counter = Counter([httpx2.ConnectError("reset")] * 3)
     client = Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=ENABLED,
         logger=logger,
     )
@@ -216,11 +218,11 @@ def test_disabled_transport_failure_logs_identical_to_today(monkeypatch, caplog)
 
     logger = logging.getLogger("test.retry.sync.disabled")
     caplog.set_level(logging.DEBUG, logger="test.retry.sync.disabled")
-    counter = Counter([httpx.ConnectError("reset")])
+    counter = Counter([httpx2.ConnectError("reset")])
     client = Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         logger=logger,
     )
     with pytest.raises(StreamTransportException):
@@ -249,15 +251,17 @@ def test_retry_after_honored(monkeypatch):
     monkeypatch.setattr("time.sleep", slept.append)
     counter = Counter(
         [
-            httpx.Response(429, headers={"Retry-After": "5"}, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(
+                429, headers={"Retry-After": "5"}, json=rate_limited_body()
+            ),
+            httpx2.Response(200, json={}),
         ]
     )
     retry = RetryConfig(enabled=True, max_attempts=3, max_backoff=1.0)
     client = Stream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=retry,
     )
     client.get("/api/v2/app")
@@ -308,7 +312,7 @@ async def test_async_disabled_by_default_single_attempt(caplog):
     import logging
 
     caplog.set_level(logging.DEBUG, logger="getstream")
-    counter = Counter([httpx.Response(429, json=rate_limited_body())])
+    counter = Counter([httpx2.Response(429, json=rate_limited_body())])
     client = async_client(counter)
     with pytest.raises(StreamRateLimitException):
         await client.get("/api/v2/app")
@@ -327,14 +331,14 @@ async def test_async_enabled_get_retries(monkeypatch, caplog):
     caplog.set_level(logging.DEBUG, logger="test.retry.async.enabled")
     counter = Counter(
         [
-            httpx.Response(429, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(429, json=rate_limited_body()),
+            httpx2.Response(200, json={}),
         ]
     )
     client = AsyncStream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=ENABLED,
         logger=logger,
     )
@@ -355,7 +359,7 @@ async def test_async_enabled_get_retries(monkeypatch, caplog):
 
 @pytest.mark.asyncio
 async def test_async_post_never_retried(monkeypatch):
-    counter = Counter([httpx.Response(429, json=rate_limited_body())])
+    counter = Counter([httpx2.Response(429, json=rate_limited_body())])
     client = async_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         await client.post("/api/v2/x", json={})
@@ -368,7 +372,9 @@ async def test_async_unrecoverable_never_retried(monkeypatch, caplog):
     import logging
 
     caplog.set_level(logging.DEBUG, logger="getstream")
-    counter = Counter([httpx.Response(429, json=rate_limited_body(unrecoverable=True))])
+    counter = Counter(
+        [httpx2.Response(429, json=rate_limited_body(unrecoverable=True))]
+    )
     client = async_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         await client.get("/api/v2/app")
@@ -387,14 +393,14 @@ async def test_async_transport_error_retried(monkeypatch, caplog):
     caplog.set_level(logging.DEBUG, logger="test.retry.async.transport")
     counter = Counter(
         [
-            httpx.ConnectError("reset"),
-            httpx.Response(200, json={}),
+            httpx2.ConnectError("reset"),
+            httpx2.Response(200, json={}),
         ]
     )
     client = AsyncStream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=ENABLED,
         logger=logger,
     )
@@ -419,7 +425,7 @@ async def test_async_exhaustion_surfaces_last_error(monkeypatch, caplog):
     import logging
 
     caplog.set_level(logging.DEBUG, logger="getstream")
-    counter = Counter([httpx.Response(429, json=rate_limited_body())] * 3)
+    counter = Counter([httpx2.Response(429, json=rate_limited_body())] * 3)
     client = async_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
     with pytest.raises(StreamRateLimitException):
         await client.get("/api/v2/app")
@@ -444,15 +450,17 @@ async def test_async_retry_after_honored(monkeypatch):
     monkeypatch.setattr("asyncio.sleep", capture_sleep)
     counter = Counter(
         [
-            httpx.Response(429, headers={"Retry-After": "5"}, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(
+                429, headers={"Retry-After": "5"}, json=rate_limited_body()
+            ),
+            httpx2.Response(200, json={}),
         ]
     )
     retry = RetryConfig(enabled=True, max_attempts=3, max_backoff=1.0)
     client = AsyncStream(
         api_key="key",
         api_secret="secret",
-        transport=httpx.MockTransport(counter),
+        transport=httpx2.MockTransport(counter),
         retry=retry,
     )
     await client.get("/api/v2/app")
@@ -469,7 +477,7 @@ class PathRecorder(Counter):
         super().__init__(responses)
         self.raw_paths = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.raw_paths.append(request.url.raw_path.decode().split("?")[0])
         return super().__call__(request)
 
@@ -478,8 +486,8 @@ def test_retry_does_not_re_encode_path_params(monkeypatch):
     """A retried GET sends the same URL path as the first attempt."""
     counter = PathRecorder(
         [
-            httpx.Response(429, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(429, json=rate_limited_body()),
+            httpx2.Response(200, json={}),
         ]
     )
     client = sync_client(counter, retry=ENABLED, monkeypatch=monkeypatch)
@@ -494,8 +502,8 @@ def test_retry_does_not_re_encode_path_params(monkeypatch):
 async def test_async_retry_does_not_re_encode_path_params(monkeypatch):
     counter = PathRecorder(
         [
-            httpx.Response(429, json=rate_limited_body()),
-            httpx.Response(200, json={}),
+            httpx2.Response(429, json=rate_limited_body()),
+            httpx2.Response(200, json={}),
         ]
     )
     client = async_client(counter, retry=ENABLED, monkeypatch=monkeypatch)

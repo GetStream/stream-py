@@ -1,7 +1,7 @@
 from typing import Any, Dict, Optional, Generic
 import typing
 
-import httpx
+import httpx2
 
 from getstream.rate_limit import RateLimitInfo, extract_rate_limit
 
@@ -9,7 +9,7 @@ T = typing.TypeVar("T")
 
 
 class StreamResponse(Generic[T]):
-    def __init__(self, response: httpx.Response, data: T):
+    def __init__(self, response: httpx2.Response, data: T):
         self.__response = response
         self.__headers = response.headers
         self.__status_code = response.status_code

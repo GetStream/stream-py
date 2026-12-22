@@ -572,7 +572,7 @@ def test_otel_baggage_call_cid_video(monkeypatch):
     # Prepare a Video client with mocked transport
     from getstream import Stream
     from getstream.video.client import VideoClient
-    import httpx
+    import httpx2
 
     stream = Stream(
         api_key="test_key_abcdefg",
@@ -583,11 +583,11 @@ def test_otel_baggage_call_cid_video(monkeypatch):
     video: VideoClient = stream.video
 
     # Mock transport to satisfy any request with empty JSON
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={}, request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={}, request=request)
 
-    transport = httpx.MockTransport(handler)
-    video.client = httpx.Client(base_url=video.base_url, transport=transport)
+    transport = httpx2.MockTransport(handler)
+    video.client = httpx2.Client(base_url=video.base_url, transport=transport)
 
     call = video.call("default", "cid123")
     # Execute a simple GET call (will parse empty body permissively)
