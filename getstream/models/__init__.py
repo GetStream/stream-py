@@ -14543,6 +14543,9 @@ class EventHook(DataClassJsonMixin):
     event_types: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="event_types")
     )
+    feed_groups: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="feed_groups")
+    )
     callback: "Optional[AsyncModerationCallbackConfig]" = dc_field(
         default=None, metadata=dc_config(field_name="callback")
     )
