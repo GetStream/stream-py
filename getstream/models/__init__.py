@@ -6399,6 +6399,10 @@ class CallSettingsRequest(DataClassJsonMixin):
     broadcasting: "Optional[BroadcastSettingsRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="broadcasting")
     )
+    # Controls how viewers receive a livestream
+    delivery: "Optional[DeliverySettingsRequest]" = dc_field(
+        default=None, metadata=dc_config(field_name="delivery")
+    )
     encryption: "Optional[EncryptionSettingsRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="encryption")
     )
@@ -6502,6 +6506,10 @@ class CallSettingsResponse(DataClassJsonMixin):
         metadata=dc_config(field_name="transcription")
     )
     video: "VideoSettingsResponse" = dc_field(metadata=dc_config(field_name="video"))
+    # DeliverySettings is the payload for how viewers receive a livestream
+    delivery: "Optional[DeliverySettingsResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="delivery")
+    )
     extra_opts: Optional[Dict[str, object]] = dc_field(
         default=None, metadata=dc_config(field_name="extra_opts")
     )
@@ -13669,6 +13677,22 @@ class DeliveredMessagePayload(DataClassJsonMixin):
 @dataclass
 class DeliveryReceiptsResponse(DataClassJsonMixin):
     enabled: bool = dc_field(metadata=dc_config(field_name="enabled"))
+
+
+@dataclass
+class DeliverySettingsRequest(DataClassJsonMixin):
+    # Range of WebRTC viewers to keep before new viewers get HLS. Applies while the call broadcasts HLS, to viewers whose SDK joins with HLS playback enabled. Viewers already on WebRTC are never moved
+    webrtc_viewers: "Optional[WebRTCViewersSettingsRequest]" = dc_field(
+        default=None, metadata=dc_config(field_name="webrtc_viewers")
+    )
+
+
+@dataclass
+class DeliverySettingsResponse(DataClassJsonMixin):
+    # Range of WebRTC viewers kept before new viewers get HLS, as stored: a field that was not set is absent
+    webrtc_viewers: "Optional[WebRTCViewersSettingsResponse]" = dc_field(
+        default=None, metadata=dc_config(field_name="webrtc_viewers")
+    )
 
 
 @dataclass
@@ -29148,7 +29172,7 @@ class QueryReviewQueueRequest(DataClassJsonMixin):
     lock_count: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="lock_count")
     )
-    # Duration for which items should be locked
+    # How long the items stay locked, in seconds. Defaults to 300 (5 minutes). Locks last at most 24 hours (86400), and longer durations are reduced to that. Numbers of 1,000,000 and above are read as nanoseconds (legacy).
     lock_duration: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="lock_duration")
     )
@@ -40103,6 +40127,30 @@ class WSEvent(DataClassJsonMixin):
     user: "Optional[UserResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="user")
     )
+
+
+@dataclass
+class WebRTCViewersSettingsRequest(DataClassJsonMixin):
+    # Whether the range is on. Defaults to true when webrtc_viewers is sent
+    enabled: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="enabled")
+    )
+    # New viewers get HLS once the call has this many WebRTC participants. Must be greater than or equal to min. Approximate when many viewers join at once. When omitted, Stream decides for each new viewer above min. Stream has its own limit above min, so a high max does not keep more viewers on WebRTC: raise min for that
+    max: Optional[int] = dc_field(default=None, metadata=dc_config(field_name="max"))
+    # New viewers join over WebRTC while the call has fewer WebRTC participants than this, except a viewer whose SDK asks for HLS after a failed WebRTC join. Defaults to 500
+    min: Optional[int] = dc_field(default=None, metadata=dc_config(field_name="min"))
+
+
+@dataclass
+class WebRTCViewersSettingsResponse(DataClassJsonMixin):
+    # Whether the range is on. True when absent
+    enabled: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="enabled")
+    )
+    # New viewers get HLS once the call has this many WebRTC participants. When absent, Stream decides for each new viewer above min. Stream has its own limit above min, so a high max does not keep more viewers on WebRTC: raise min for that
+    max: Optional[int] = dc_field(default=None, metadata=dc_config(field_name="max"))
+    # New viewers join over WebRTC while the call has fewer WebRTC participants than this, except a viewer whose SDK asks for HLS after a failed WebRTC join. 500 when absent
+    min: Optional[int] = dc_field(default=None, metadata=dc_config(field_name="min"))
 
 
 @dataclass
