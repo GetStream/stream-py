@@ -1749,8 +1749,18 @@ class FeedsRestClient(BaseClient):
 
     @telemetry.operation_name("getstream.api.feeds.get_feed_counts")
     def get_feed_counts(
-        self, feed_group_id: str, feed_id: str
+        self,
+        feed_group_id: str,
+        feed_id: str,
+        include_visible_activity_count: Optional[bool] = None,
+        user_id: Optional[str] = None,
     ) -> StreamResponse[GetFeedCountsResponse]:
+        query_params = build_query_param(
+            **{
+                "include_visible_activity_count": include_visible_activity_count,
+                "user_id": user_id,
+            }
+        )
         path_params = {
             "feed_group_id": feed_group_id,
             "feed_id": feed_id,
@@ -1758,6 +1768,7 @@ class FeedsRestClient(BaseClient):
         return self.get(
             "/api/v2/feeds/feed_groups/{feed_group_id}/feeds/{feed_id}/counts",
             GetFeedCountsResponse,
+            query_params=query_params,
             path_params=path_params,
         )
 

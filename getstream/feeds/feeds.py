@@ -200,9 +200,16 @@ class Feed:
         self._sync_from_response(response.data)
         return response
 
-    def get_feed_counts(self) -> StreamResponse[GetFeedCountsResponse]:
+    def get_feed_counts(
+        self,
+        include_visible_activity_count: Optional[bool] = None,
+        user_id: Optional[str] = None,
+    ) -> StreamResponse[GetFeedCountsResponse]:
         response = self.client.get_feed_counts(
-            feed_group_id=self.feed_group, feed_id=self.id
+            feed_group_id=self.feed_group,
+            feed_id=self.id,
+            include_visible_activity_count=include_visible_activity_count,
+            user_id=user_id,
         )
         self._sync_from_response(response.data)
         return response
