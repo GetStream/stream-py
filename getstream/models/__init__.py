@@ -14242,6 +14242,10 @@ class EnrichmentOptions(DataClassJsonMixin):
     include_score_vars: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="include_score_vars")
     )
+    # Default: false. When true, the response includes visible_activity_count: the activities the user can see, which excludes other users' shadowed activities (client-side, the session user's own are kept; server-side, those of user_id; without a user, every shadowed activity is excluded). Costs one extra query when the feed has shadowed activities. First page only. Ignored with skip_all.
+    include_visible_activity_count: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="include_visible_activity_count")
+    )
     # Default: false. When true, skips all activity enrichments.
     skip_activity: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="skip_activity")
@@ -15647,6 +15651,10 @@ class FeedResponse(DataClassJsonMixin):
     visibility: "Optional[str]" = dc_field(
         default=None, metadata=dc_config(field_name="visibility")
     )
+    # Number of activities in the feed the user can see: shadowed activities are excluded, except the user's own (activity_count includes them all). Only returned when the request sets include_visible_activity_count.
+    visible_activity_count: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="visible_activity_count")
+    )
     # Tags used for filtering feeds
     filter_tags: Optional[List[str]] = dc_field(
         default=None, metadata=dc_config(field_name="filter_tags")
@@ -15735,6 +15743,10 @@ class FeedSuggestionResponse(DataClassJsonMixin):
     # Visibility setting for the feed
     visibility: "Optional[str]" = dc_field(
         default=None, metadata=dc_config(field_name="visibility")
+    )
+    # Number of activities in the feed the user can see: shadowed activities are excluded, except the user's own (activity_count includes them all). Only returned when the request sets include_visible_activity_count.
+    visible_activity_count: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="visible_activity_count")
     )
     # Tags used for filtering feeds
     filter_tags: Optional[List[str]] = dc_field(
@@ -18151,6 +18163,10 @@ class GetFeedCountsResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
     # Sum of activity_count and comment_count
     total_count: int = dc_field(metadata=dc_config(field_name="total_count"))
+    # Number of activities in the feed the user can see: shadowed activities are excluded, except the user's own (activity_count includes them all). Only returned when the request sets include_visible_activity_count.
+    visible_activity_count: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="visible_activity_count")
+    )
 
 
 @dataclass
