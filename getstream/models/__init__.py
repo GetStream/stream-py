@@ -33087,6 +33087,10 @@ class SearchResponse(DataClassJsonMixin):
 
 @dataclass
 class SearchResult(DataClassJsonMixin):
+    # Lowercased, deduplicated terms from the message text that matched the search query. Clients should highlight whole-word occurrences ignoring case, treating punctuation (including `_`, but not apostrophes) as a separator, and use plain substring matching for languages written without spaces (Chinese, Japanese, Thai).
+    matched_terms: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="matched_terms")
+    )
     message: "Optional[SearchResultMessage]" = dc_field(
         default=None, metadata=dc_config(field_name="message")
     )
