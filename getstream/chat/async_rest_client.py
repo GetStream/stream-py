@@ -2136,10 +2136,17 @@ class ChatRestClient(AsyncBaseClient):
 
     @telemetry.operation_name("getstream.api.chat.set_retention_policy")
     async def set_retention_policy(
-        self, max_age_hours: int, policy: str, channel_type: Optional[str] = None
+        self,
+        max_age_hours: int,
+        policy: str,
+        channel_type: Optional[str] = None,
+        skip_notification: Optional[bool] = None,
     ) -> StreamResponse[SetRetentionPolicyResponse]:
         json = SetRetentionPolicyRequest(
-            max_age_hours=max_age_hours, policy=policy, channel_type=channel_type
+            max_age_hours=max_age_hours,
+            policy=policy,
+            channel_type=channel_type,
+            skip_notification=skip_notification,
         ).to_dict()
         return await self.post(
             "/api/v2/chat/retention_policy", SetRetentionPolicyResponse, json=json

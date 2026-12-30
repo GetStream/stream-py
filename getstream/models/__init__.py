@@ -109,6 +109,9 @@ class AIVideoConfig(DataClassJsonMixin):
     rules: "Optional[List[AWSRekognitionRule]]" = dc_field(
         default=None, metadata=dc_config(field_name="rules")
     )
+    llm_config: "Optional[LLMConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="llm_config")
+    )
 
 
 @dataclass
@@ -134,6 +137,9 @@ class AIVideoConfigRequest(DataClassJsonMixin):
     keyframe_config: "Optional[KeyframeConfigRequest]" = dc_field(
         default=None, metadata=dc_config(field_name="keyframe_config")
     )
+    llm_config: "Optional[LLMConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="llm_config")
+    )
 
 
 @dataclass
@@ -154,6 +160,9 @@ class AIVideoConfigResponse(DataClassJsonMixin):
     )
     keyframe_config: "Optional[KeyframeConfigResponse]" = dc_field(
         default=None, metadata=dc_config(field_name="keyframe_config")
+    )
+    llm_config: "Optional[LLMConfig]" = dc_field(
+        default=None, metadata=dc_config(field_name="llm_config")
     )
 
 
@@ -2501,7 +2510,7 @@ class AnalyzeResponse(DataClassJsonMixin):
     duration: str = dc_field(metadata=dc_config(field_name="duration"))
     # `complete` (all fields screened), `partial` (mix of verdicts and per-field errors), or `pending` (async).
     status: str = dc_field(metadata=dc_config(field_name="status"))
-    # ID of the LLM model that scored the content (e.g. gpt-4o-mini). Omitted when no LLM verdict was used (e.g. Bodyguard-only, or `pending`).
+    # ID of the LLM model that scored the content (e.g. gpt-6-luna). Omitted when no LLM verdict was used (e.g. Bodyguard-only, or `pending`).
     llm_model: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="llm_model")
     )
@@ -10400,7 +10409,7 @@ class CheckResponse(DataClassJsonMixin):
     )
     # Status of the moderation check (completed or pending)
     status: str = dc_field(metadata=dc_config(field_name="status"))
-    # ID of the LLM model that produced the verdict (e.g. gpt-4o-mini). Omitted when no LLM ran synchronously (e.g. Bodyguard-only checks or async moderation)
+    # ID of the LLM model that produced the verdict (e.g. gpt-6-luna). Omitted when no LLM ran synchronously (e.g. Bodyguard-only checks or async moderation)
     llm_model: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="llm_model")
     )
@@ -20411,7 +20420,7 @@ class LabelsRequest(DataClassJsonMixin):
     dry_run: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="dry_run")
     )
-    # Optional moderation policy key (max 128 chars). For username moderation, set this to a policy whose key starts with 'username:' (e.g. 'username:default') to opt into the low-latency fast-path: blocklists (customer + Stream-managed defaults) short-circuit the LLM, and the LLM fallback uses gpt-4o-mini (overridable via moderation_settings.llm_username_model) with a 24h Valkey verdict cache. Without a 'username:' prefix the request falls through to the standard Bodyguard Analyze v1 username path.
+    # Optional moderation policy key (max 128 chars). For username moderation, set this to a policy whose key starts with 'username:' (e.g. 'username:default') to opt into the low-latency fast-path: blocklists (customer + Stream-managed defaults) short-circuit the LLM, and the LLM fallback uses gpt-6-luna (overridable via moderation_settings.llm_username_model) with a 24h Valkey verdict cache. Without a 'username:' prefix the request falls through to the standard Bodyguard Analyze v1 username path.
     policy: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="policy")
     )
@@ -33700,6 +33709,9 @@ class SetRetentionPolicyRequest(DataClassJsonMixin):
     policy: "str" = dc_field(metadata=dc_config(field_name="policy"))
     channel_type: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="channel_type")
+    )
+    skip_notification: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="skip_notification")
     )
 
 
