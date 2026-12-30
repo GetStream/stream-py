@@ -1534,6 +1534,7 @@ class ChatRestClient(BaseClient):
         self,
         id: str,
         message: MessageRequest,
+        force_moderation: Optional[bool] = None,
         skip_enrich_url: Optional[bool] = None,
         skip_push: Optional[bool] = None,
     ) -> StreamResponse[UpdateMessageResponse]:
@@ -1541,7 +1542,10 @@ class ChatRestClient(BaseClient):
             "id": id,
         }
         json = UpdateMessageRequest(
-            message=message, skip_enrich_url=skip_enrich_url, skip_push=skip_push
+            message=message,
+            force_moderation=force_moderation,
+            skip_enrich_url=skip_enrich_url,
+            skip_push=skip_push,
         ).to_dict()
         return self.post(
             "/api/v2/chat/messages/{id}",
@@ -1554,6 +1558,7 @@ class ChatRestClient(BaseClient):
     def update_message_partial(
         self,
         id: str,
+        force_moderation: Optional[bool] = None,
         skip_enrich_url: Optional[bool] = None,
         skip_push: Optional[bool] = None,
         user_id: Optional[str] = None,
@@ -1565,6 +1570,7 @@ class ChatRestClient(BaseClient):
             "id": id,
         }
         json = UpdateMessagePartialRequest(
+            force_moderation=force_moderation,
             skip_enrich_url=skip_enrich_url,
             skip_push=skip_push,
             user_id=user_id,
@@ -1615,6 +1621,7 @@ class ChatRestClient(BaseClient):
     def ephemeral_message_update(
         self,
         id: str,
+        force_moderation: Optional[bool] = None,
         skip_enrich_url: Optional[bool] = None,
         skip_push: Optional[bool] = None,
         user_id: Optional[str] = None,
@@ -1626,6 +1633,7 @@ class ChatRestClient(BaseClient):
             "id": id,
         }
         json = UpdateMessagePartialRequest(
+            force_moderation=force_moderation,
             skip_enrich_url=skip_enrich_url,
             skip_push=skip_push,
             user_id=user_id,
