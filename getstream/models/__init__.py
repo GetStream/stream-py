@@ -2051,6 +2051,40 @@ class AgentReviewAgreementResponse(DataClassJsonMixin):
 
 
 @dataclass
+class AgentReviewDayResponse(DataClassJsonMixin):
+    # Actions Nora applied
+    applied: int = dc_field(metadata=dc_config(field_name="applied"))
+    # UTC review date in YYYY-MM-DD format
+    date: str = dc_field(metadata=dc_config(field_name="date"))
+    # Items Nora escalated
+    escalated: int = dc_field(metadata=dc_config(field_name="escalated"))
+    # Reviews that failed permanently
+    failed: int = dc_field(metadata=dc_config(field_name="failed"))
+    # Queue items found by sampling
+    possible_false_negatives: int = dc_field(
+        metadata=dc_config(field_name="possible_false_negatives")
+    )
+    # Reviews skipped
+    skipped: int = dc_field(metadata=dc_config(field_name="skipped"))
+    # Last successful daily refresh
+    updated_at: datetime = dc_field(
+        metadata=dc_config(
+            field_name="updated_at",
+            encoder=encode_datetime,
+            decoder=datetime_from_unix_ns,
+            mm_field=fields.DateTime(format="iso"),
+        )
+    )
+    # Completed reviews by task on this date
+    tasks: "List[AgentReviewTaskStatusResponse]" = dc_field(
+        metadata=dc_config(field_name="tasks")
+    )
+    review_agreement: "AgentReviewAgreementResponse" = dc_field(
+        metadata=dc_config(field_name="review_agreement")
+    )
+
+
+@dataclass
 class AgentReviewJudgmentResponse(DataClassJsonMixin):
     # Why the agent matched this label
     explanation: Optional[str] = dc_field(
@@ -2334,7 +2368,7 @@ class AgentReviewTaskStatusResponse(DataClassJsonMixin):
     false_positive: int = dc_field(metadata=dc_config(field_name="false_positive"))
     # Harmful snapshot keeps in this task
     missed_harm: int = dc_field(metadata=dc_config(field_name="missed_harm"))
-    # Reviews of this task that finished in the last 7 days
+    # Reviews of this task that finished in the reporting period
     reviewed: int = dc_field(metadata=dc_config(field_name="reviewed"))
     # The agent_review task
     type: str = dc_field(metadata=dc_config(field_name="type"))
@@ -17681,6 +17715,14 @@ class GetAgentReviewStatusResponse(DataClassJsonMixin):
     last_error: Optional[str] = dc_field(
         default=None, metadata=dc_config(field_name="last_error")
     )
+    # The current seven-day window is still being populated
+    stats_pending: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="stats_pending")
+    )
+    # Up to 90 UTC days of published task and agreement counts
+    daily: "Optional[List[AgentReviewDayResponse]]" = dc_field(
+        default=None, metadata=dc_config(field_name="daily")
+    )
     # Reviewed per agent_review task, one entry per task type. Absent while the agent reviewer is off
     tasks: "Optional[List[AgentReviewTaskStatusResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="tasks")
@@ -31646,6 +31688,10 @@ class RuleBuilderCondition(DataClassJsonMixin):
     ocr_content_params: "Optional[OCRContentParameters]" = dc_field(
         default=None, metadata=dc_config(field_name="ocr_content_params")
     )
+    # split_message params: how a user's recent short messages in a channel are joined, and the blocklists and LLM labels the joined text is matched against
+    split_message_params: "Optional[SplitMessageParameters]" = dc_field(
+        default=None, metadata=dc_config(field_name="split_message_params")
+    )
     text_content_params: "Optional[TextContentParameters]" = dc_field(
         default=None, metadata=dc_config(field_name="text_content_params")
     )
@@ -34057,6 +34103,28 @@ class SpeechSegmentConfig(DataClassJsonMixin):
     )
     silence_duration_ms: Optional[int] = dc_field(
         default=None, metadata=dc_config(field_name="silence_duration_ms")
+    )
+
+
+@dataclass
+class SplitMessageParameters(DataClassJsonMixin):
+    action_all_messages: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="action_all_messages")
+    )
+    max_fragment_length: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="max_fragment_length")
+    )
+    min_messages: Optional[int] = dc_field(
+        default=None, metadata=dc_config(field_name="min_messages")
+    )
+    time_window: Optional[str] = dc_field(
+        default=None, metadata=dc_config(field_name="time_window")
+    )
+    blocklist_match: Optional[List[str]] = dc_field(
+        default=None, metadata=dc_config(field_name="blocklist_match")
+    )
+    llm_harm_labels: "Optional[Dict[str, str]]" = dc_field(
+        default=None, metadata=dc_config(field_name="llm_harm_labels")
     )
 
 
