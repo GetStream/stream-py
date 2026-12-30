@@ -2604,6 +2604,10 @@ class AppMessageCountParameters(DataClassJsonMixin):
 
 @dataclass
 class AppResponseFields(DataClassJsonMixin):
+    # Whether AI moderation is enabled for the app's organization.
+    ai_moderation_enabled: bool = dc_field(
+        metadata=dc_config(field_name="ai_moderation_enabled")
+    )
     allow_multi_user_devices: bool = dc_field(
         metadata=dc_config(field_name="allow_multi_user_devices")
     )
@@ -37560,6 +37564,10 @@ class UpdateMembershipLevelResponse(DataClassJsonMixin):
 
 @dataclass
 class UpdateMessagePartialRequest(DataClassJsonMixin):
+    # If true, forces moderation to run for server-side requests. By default, server-side requests skip moderation. Client-side requests always run moderation regardless of this field.
+    force_moderation: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="force_moderation")
+    )
     # Skip enriching the URL in the message
     skip_enrich_url: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="skip_enrich_url")
@@ -37602,6 +37610,10 @@ class UpdateMessagePartialResponse(DataClassJsonMixin):
 class UpdateMessageRequest(DataClassJsonMixin):
     # Message data for creating or updating a message
     message: "MessageRequest" = dc_field(metadata=dc_config(field_name="message"))
+    # If true, forces moderation to run for server-side requests. By default, server-side requests skip moderation. Client-side requests always run moderation regardless of this field.
+    force_moderation: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="force_moderation")
+    )
     # Skip enrich URL
     skip_enrich_url: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="skip_enrich_url")
