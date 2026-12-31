@@ -7811,6 +7811,9 @@ class ChannelConfig(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
@@ -7993,6 +7996,9 @@ class ChannelConfigWithInfo(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
@@ -9465,6 +9471,9 @@ class ChannelTypeConfig(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
@@ -11917,6 +11926,10 @@ class CreateChannelTypeRequest(DataClassJsonMixin):
     polls: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="polls")
     )
+    # When the last channel moderator leaves or is removed, makes the longest-standing member a channel moderator
+    promote_on_last_moderator_leave: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     # Default push notification level for the channel type. One of: all, all_mentions, mentions, direct_mentions, none
     push_level: "Optional[str]" = dc_field(
         default=None, metadata=dc_config(field_name="push_level")
@@ -12049,6 +12062,9 @@ class CreateChannelTypeResponse(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
@@ -17958,6 +17974,9 @@ class GetChannelTypeResponse(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
@@ -36937,6 +36956,9 @@ class UpdateChannelTypeRequest(DataClassJsonMixin):
     polls: Optional[bool] = dc_field(
         default=None, metadata=dc_config(field_name="polls")
     )
+    promote_on_last_moderator_leave: Optional[bool] = dc_field(
+        default=None, metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     # Sets the push notification level for a channel type
     push_level: "Optional[str]" = dc_field(
         default=None, metadata=dc_config(field_name="push_level")
@@ -37056,6 +37078,9 @@ class UpdateChannelTypeResponse(DataClassJsonMixin):
     mutes: bool = dc_field(metadata=dc_config(field_name="mutes"))
     name: str = dc_field(metadata=dc_config(field_name="name"))
     polls: bool = dc_field(metadata=dc_config(field_name="polls"))
+    promote_on_last_moderator_leave: bool = dc_field(
+        metadata=dc_config(field_name="promote_on_last_moderator_leave")
+    )
     push_notifications: bool = dc_field(
         metadata=dc_config(field_name="push_notifications")
     )
