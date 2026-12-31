@@ -12274,7 +12274,7 @@ class CreateFeedGroupRequest(DataClassJsonMixin):
     activity_processors: "Optional[List[ActivityProcessorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_processors")
     )
-    # Configuration for activity selectors
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -12320,7 +12320,7 @@ class CreateFeedGroupResponse(DataClassJsonMixin):
 class CreateFeedViewRequest(DataClassJsonMixin):
     # Unique identifier for the feed view
     id: str = dc_field(metadata=dc_config(field_name="id"))
-    # Configuration for selecting activities
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -15270,7 +15270,7 @@ class FeedGroupResponse(DataClassJsonMixin):
     activity_processors: "Optional[List[ActivityProcessorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_processors")
     )
-    # Configuration for activity selectors
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfigResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -15898,7 +15898,7 @@ class FeedViewResponse(DataClassJsonMixin):
             mm_field=fields.DateTime(format="iso"),
         ),
     )
-    # Configured activity selectors
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfigResponse]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -18650,7 +18650,7 @@ class GetOrCreateFeedGroupRequest(DataClassJsonMixin):
     activity_processors: "Optional[List[ActivityProcessorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_processors")
     )
-    # Configuration for activity selectors
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -18813,7 +18813,7 @@ class GetOrCreateFeedResponse(DataClassJsonMixin):
 
 @dataclass
 class GetOrCreateFeedViewRequest(DataClassJsonMixin):
-    # Configuration for selecting activities
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -37384,7 +37384,7 @@ class UpdateFeedGroupRequest(DataClassJsonMixin):
     activity_processors: "Optional[List[ActivityProcessorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_processors")
     )
-    # Configuration for activity selectors
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
@@ -37493,7 +37493,7 @@ class UpdateFeedResponse(DataClassJsonMixin):
 
 @dataclass
 class UpdateFeedViewRequest(DataClassJsonMixin):
-    # Updated configuration for selecting activities
+    # Configuration for activity selectors. Logically identical selectors are rejected.
     activity_selectors: "Optional[List[ActivitySelectorConfig]]" = dc_field(
         default=None, metadata=dc_config(field_name="activity_selectors")
     )
